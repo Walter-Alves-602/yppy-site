@@ -7,9 +7,57 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Identidade visual Yppy Productions (Manual de Marca v1.0, out/2026).
+ * Arquivos de fonte usados sem modificação (licenças: ver resources/fonts/LICENSES.md).
+ */
+@font-face {
+    font-family: 'Super Wonder';
+    src: url('../fonts/super-wonder.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Louis George Cafe';
+    src: url('../fonts/louis-george-cafe.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Só a variação "Book Oblique" foi fornecida: o texto sai inclinado. */
+@font-face {
+    font-family: 'Simply Mono';
+    src: url('../fonts/simply-mono-book-oblique.ttf') format('truetype');
+    font-weight: 400;
+    font-style: oblique;
+    font-display: swap;
+}
+
+@theme {
+    /* Paleta oficial. "Principal" = função de destaque, não área grande. */
+    --color-yppy-magenta: #cd46bb; /* principal */
+    --color-yppy-preto: #000000; /* principal */
+    --color-yppy-roxo: #8255cd; /* secundária */
+    --color-yppy-rosa: #ff99e6; /* secundária */
+    --color-yppy-branco: #ffffff; /* secundária */
+    --color-yppy-laranja: #ff4500; /* apoio */
+    --color-yppy-amarelo: #f7d80a; /* apoio */
+    /* Transparência mínima permitida (65%) para fundos e patterns */
+    --color-yppy-magenta-65: #de87d3;
+    --color-yppy-rosa-65: #ffbdef;
+
+    /* Títulos de destaque | subtítulos e divisões | texto corrido */
+    --font-display: 'Super Wonder', 'Louis George Cafe', ui-sans-serif, sans-serif;
+    --font-mono:
+        'Simply Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 @theme inline {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Louis George Cafe', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -61,6 +109,13 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * Contraste (WCAG AA: 4,5:1 texto normal, 3:1 texto grande):
+ *   branco sobre roxo #8255CD ........ 5,08:1 → ok para qualquer texto (botões, links)
+ *   branco sobre magenta #CD46BB ..... 4,05:1 → só texto grande, ícones e detalhes
+ *   roxo sobre rosa 65% #FFBDEF ...... 3,34:1 → só títulos grandes (como no hero do manual)
+ *   preto sobre rosa #FF99E6 ......... 10,95:1
+ */
 :root {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
@@ -68,33 +123,34 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
+    --primary: #8255cd;
+    --primary-foreground: #ffffff;
+    --secondary: #ffbdef;
+    --secondary-foreground: oklch(0.145 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --muted-foreground: oklch(0.45 0 0);
+    --accent: #ffbdef;
+    --accent-foreground: oklch(0.145 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --ring: #cd46bb;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
+    /* Formas orgânicas e arredondadas (sistema formal do manual) */
+    --radius: 1rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-primary: #8255cd;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ffbdef;
+    --sidebar-accent-foreground: oklch(0.145 0 0);
     --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --sidebar-ring: #cd46bb;
 }
 
 .dark {
