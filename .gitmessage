@@ -1,0 +1,32 @@
+
+# <tipo>(<escopo>): <resumo>
+#
+# Corpo (opcional): O QUE mudou e POR QUÊ, não o como.
+#
+# Rodapé (opcional): Refs #123 | BREAKING CHANGE: <o que quebra>
+#
+# ---------------------------------------------------------------------------
+# Padrão de commits do yppy-site (Conventional Commits, em português)
+#
+# Resumo: imperativo, minúsculo, sem ponto final, até 72 caracteres
+#   certo:  feat(leitor): adiciona navegação por teclado entre páginas
+#   errado: Adicionado navegação.
+#
+# Tipos:
+#   feat      funcionalidade nova
+#   fix       correção de bug
+#   refactor  mudança de código sem alterar comportamento
+#   perf      melhoria de desempenho
+#   style     visual/CSS ou formatação de código
+#   test      testes
+#   docs      documentação
+#   db        migrations, esquema ou scripts de dados
+#   build     dependências, Vite, Composer, npm
+#   ci        GitHub Actions
+#   chore     manutenção que não entra nos outros
+#
+# Escopos: auth, catalogo, leitor, produtores, comunidade, admin,
+#          importacao, imagens, seo, deploy, ui
+#
+# Ative uma vez com:  git config commit.template .gitmessage
+# ---------------------------------------------------------------------------
