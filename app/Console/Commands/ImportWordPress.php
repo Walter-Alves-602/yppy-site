@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ReviewStatus;
+use App\Enums\Role;
 use App\Support\IpHash;
 use App\Support\Legacy\SqlDumpReader;
 use Carbon\CarbonImmutable;
@@ -127,7 +129,6 @@ class ImportWordPress extends Command
                 'email_verified_at' => $registered,
                 // Hash do WordPress gravado como está; vira hash do Laravel no 1º login.
                 'password' => $u['user_pass'],
-                'role' => $this->role($m['wp_capabilities'] ?? null),
                 'phone' => $this->nullIfEmpty($m['user_phonenumber'] ?? null),
                 'bio' => $this->nullIfEmpty($m['description'] ?? null),
                 'created_at' => $registered,
@@ -141,29 +142,49 @@ class ImportWordPress extends Command
         }
 
         foreach (array_chunk($rows, 200) as $chunk) {
+            // A senha NÃO entra no update: quem já entrou no site novo tem hash do Laravel
+            // (ou trocou a senha) e não pode voltar para a senha antiga do WordPress.
             DB::table('users')->upsert(
                 $chunk,
                 ['legacy_wp_id'],
-                ['name', 'username', 'email', 'email_verified_at', 'password', 'role', 'phone', 'bio', 'updated_at'],
+                ['name', 'username', 'email', 'email_verified_at', 'phone', 'bio', 'updated_at'],
             );
+        }
+
+        // Só atualiza a senha de quem ainda está com o hash do WordPress.
+        foreach ($rows as $row) {
+            DB::table('users')
+                ->where('legacy_wp_id', $row['legacy_wp_id'])
+                ->where('password', 'like', '$wp$%')
+                ->update(['password' => $row['password']]);
         }
 
         $this->userIds = DB::table('users')->whereNotNull('legacy_wp_id')->pluck('id', 'legacy_wp_id')
             ->mapWithKeys(fn ($id, $legacy) => [(string) $legacy => $id])->all();
 
+        // Perfis: só acrescenta (perfis concedidos no site novo são preservados).
+        $roles = [];
+        foreach ($this->dump->rows('wp_users') as $u) {
+            $role = $this->role($meta[$u['ID']]['wp_capabilities'] ?? null);
+            if ($role && isset($this->userIds[$u['ID']])) {
+                $roles[] = ['user_id' => $this->userIds[$u['ID']], 'role' => $role->value, 'created_at' => $this->now];
+            }
+        }
+        DB::table('role_user')->insertOrIgnore($roles);
+
         $this->stats['Usuários'] = count($rows);
-        $this->stats['  administradores'] = collect($rows)->where('role', 'admin')->count();
-        $this->stats['  editores'] = collect($rows)->where('role', 'editor')->count();
+        $this->stats['  administradores'] = collect($roles)->where('role', Role::Admin->value)->count();
+        $this->stats['  editores'] = collect($roles)->where('role', Role::Editor->value)->count();
     }
 
-    private function role(?string $capabilities): string
+    private function role(?string $capabilities): ?Role
     {
         $caps = $this->unserialize($capabilities);
 
         return match (true) {
-            ! empty($caps['administrator']) => 'admin',
-            ! empty($caps['editor']) => 'editor',
-            default => 'reader',
+            ! empty($caps['administrator']) => Role::Admin,
+            ! empty($caps['editor']) => Role::Editor,
+            default => null,
         };
     }
 
@@ -276,6 +297,9 @@ class ImportWordPress extends Command
                 'seo_title' => $this->seoText($m['_aioseo_title'] ?? null),
                 'seo_description' => Str::limit((string) $this->seoText($m['_aioseo_description'] ?? null), 320, '') ?: null,
                 'created_by' => $this->userIds[$post['post_author']] ?? null,
+                // Já estava no ar no site antigo: entra aprovada pela curadoria.
+                'review_status' => ReviewStatus::Approved->value,
+                'reviewed_at' => $this->date($post['post_date_gmt'], $post['post_date']),
                 'created_at' => $this->date($post['post_date_gmt'], $post['post_date']) ?? $this->now,
                 'updated_at' => $this->date($post['post_modified_gmt'], $post['post_modified']) ?? $this->now,
             ];
@@ -343,6 +367,8 @@ class ImportWordPress extends Command
                     'warning' => $this->nullIfEmpty($c['chapter_warning']),
                     'published_at' => $this->date($c['date_gmt'], $c['date']),
                     'views_count' => (int) $c['views'],
+                    'review_status' => ReviewStatus::Approved->value,
+                    'reviewed_at' => $this->date($c['date_gmt'], $c['date']),
                     'created_at' => $this->date($c['date_gmt'], $c['date']) ?? $this->now,
                     'updated_at' => $this->now,
                 ]);

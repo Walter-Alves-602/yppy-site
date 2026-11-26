@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Support\IpHash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class ImportWordPressTest extends TestCase
@@ -60,13 +61,13 @@ class ImportWordPressTest extends TestCase
         $this->import();
 
         $admin = DB::table('users')->where('legacy_wp_id', 1)->first();
-        $this->assertSame('admin', $admin->role);
+        $this->assertSame(['admin'], DB::table('role_user')->where('user_id', $admin->id)->pluck('role')->all());
         $this->assertSame('admin@example.com', $admin->email);
         $this->assertNull($admin->username, 'login que é e-mail não vira username');
         $this->assertStringStartsWith('$wp$', $admin->password);
 
         $reader = DB::table('users')->where('legacy_wp_id', 2)->first();
-        $this->assertSame('reader', $reader->role);
+        $this->assertSame(0, DB::table('role_user')->where('user_id', $reader->id)->count(), 'leitor não tem perfil');
         $this->assertSame('leitora', $reader->username);
         $this->assertSame('11999990000', $reader->phone);
 
@@ -95,10 +96,36 @@ class ImportWordPressTest extends TestCase
         $this->assertSame('/pagina-nova/', DB::table('redirects')->where('from_path', '/pagina-velha/')->value('to_path'));
     }
 
+    public function test_imported_content_is_already_approved_by_curation(): void
+    {
+        $this->import();
+
+        $this->assertSame(['approved'], DB::table('works')->distinct()->pluck('review_status')->all());
+        $this->assertSame(['approved'], DB::table('chapters')->distinct()->pluck('review_status')->all());
+        $this->assertSame(0, DB::table('works')->whereNull('reviewed_at')->count());
+    }
+
+    public function test_reimport_keeps_passwords_and_roles_changed_in_the_new_site(): void
+    {
+        $this->import();
+        $reader = DB::table('users')->where('legacy_wp_id', 2)->first();
+
+        // No site novo: a leitora entrou (senha convertida) e virou autora.
+        DB::table('users')->where('id', $reader->id)->update(['password' => Hash::make('senha-nova')]);
+        DB::table('role_user')->insert(['user_id' => $reader->id, 'role' => 'author', 'created_at' => now()]);
+
+        $this->import();
+
+        $this->assertTrue(Hash::check('senha-nova', DB::table('users')->where('id', $reader->id)->value('password')));
+        $this->assertSame(['author'], DB::table('role_user')->where('user_id', $reader->id)->pluck('role')->all());
+        // Quem ainda não entrou continua com o hash do WordPress.
+        $this->assertStringStartsWith('$wp$', DB::table('users')->where('legacy_wp_id', 1)->value('password'));
+    }
+
     public function test_running_twice_does_not_duplicate_anything(): void
     {
         $this->import();
-        $counts = fn () => collect(['users', 'works', 'creators', 'creator_work', 'chapters', 'chapter_pages', 'comments', 'ratings', 'reading_progress', 'pages', 'redirects'])
+        $counts = fn () => collect(['users', 'role_user', 'works', 'creators', 'creator_work', 'chapters', 'chapter_pages', 'comments', 'ratings', 'reading_progress', 'pages', 'redirects'])
             ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
 
         $first = $counts();

@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-11-26 21:37
+-- Gerado a partir de database/migrations em 2026-11-26 23:09
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -123,6 +123,42 @@ alter table `pages` add unique `pages_legacy_wp_id_unique`(`legacy_wp_id`);
 create table `redirects` (`id` bigint unsigned not null auto_increment primary key, `from_path` varchar(512) not null, `to_path` varchar(512) not null, `status_code` smallint unsigned not null default '301', `hits` int unsigned not null default '0', `last_hit_at` timestamp null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 alter table `redirects` add unique `redirects_from_path_unique`(`from_path`);
 
+-- 2026_11_27_000001_add_curation_and_multiple_roles
+create table `role_user` (`user_id` bigint unsigned not null, `role` varchar(20) not null, `granted_by` bigint unsigned null, `created_at` timestamp null, primary key (`user_id`, `role`)) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `role_user` add constraint `role_user_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `role_user` add constraint `role_user_granted_by_foreign` foreign key (`granted_by`) references `users` (`id`) on delete set null;
+alter table `role_user` add index `role_user_role_index`(`role`);
+alter table `users` drop index `users_role_index`;
+alter table `users` drop `role`;
+create table `author_applications` (`id` bigint unsigned not null auto_increment primary key, `user_id` bigint unsigned not null, `message` text not null, `portfolio_url` varchar(2048) null, `status` varchar(20) not null default 'pending', `reviewed_by` bigint unsigned null, `reviewed_at` timestamp null, `review_notes` text null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `author_applications` add constraint `author_applications_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `author_applications` add constraint `author_applications_reviewed_by_foreign` foreign key (`reviewed_by`) references `users` (`id`) on delete set null;
+alter table `author_applications` add index `author_applications_status_index`(`status`);
+alter table `works` add `review_status` varchar(20) not null default 'draft';
+alter table `works` add `submitted_at` timestamp null;
+alter table `works` add `reviewed_by` bigint unsigned null;
+alter table `works` add constraint `works_reviewed_by_foreign` foreign key (`reviewed_by`) references `users` (`id`) on delete set null;
+alter table `works` add `reviewed_at` timestamp null;
+alter table `works` add `review_notes` text null;
+alter table `works` add index `works_review_status_index`(`review_status`);
+update `works` set `review_status` = 'approved', `reviewed_at` = coalesce(published_at, created_at) where `legacy_wp_id` is not null;
+alter table `chapters` add `review_status` varchar(20) not null default 'draft';
+alter table `chapters` add `submitted_at` timestamp null;
+alter table `chapters` add `reviewed_by` bigint unsigned null;
+alter table `chapters` add constraint `chapters_reviewed_by_foreign` foreign key (`reviewed_by`) references `users` (`id`) on delete set null;
+alter table `chapters` add `reviewed_at` timestamp null;
+alter table `chapters` add `review_notes` text null;
+alter table `chapters` add index `chapters_review_status_index`(`review_status`);
+update `chapters` set `review_status` = 'approved', `reviewed_at` = coalesce(published_at, created_at) where `legacy_wp_id` is not null;
+alter table `chapters` add `created_by` bigint unsigned null after `work_id`;
+alter table `chapters` add constraint `chapters_created_by_foreign` foreign key (`created_by`) references `users` (`id`) on delete set null;
+create table `work_revisions` (`id` bigint unsigned not null auto_increment primary key, `work_id` bigint unsigned not null, `submitted_by` bigint unsigned null, `changes` json not null, `status` varchar(20) not null default 'pending', `reviewed_by` bigint unsigned null, `reviewed_at` timestamp null, `review_notes` text null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `work_revisions` add constraint `work_revisions_work_id_foreign` foreign key (`work_id`) references `works` (`id`) on delete cascade;
+alter table `work_revisions` add constraint `work_revisions_submitted_by_foreign` foreign key (`submitted_by`) references `users` (`id`) on delete set null;
+alter table `work_revisions` add constraint `work_revisions_reviewed_by_foreign` foreign key (`reviewed_by`) references `users` (`id`) on delete set null;
+alter table `work_revisions` add index `work_revisions_work_id_status_index`(`work_id`, `status`);
+alter table `work_revisions` add index `work_revisions_status_index`(`status`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -134,6 +170,7 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_11_26_000002_create_catalog_tables', 1),
   ('2026_11_26_000003_create_reading_tables', 1),
   ('2026_11_26_000004_create_community_tables', 1),
-  ('2026_11_26_000005_create_site_tables', 1);
+  ('2026_11_26_000005_create_site_tables', 1),
+  ('2026_11_27_000001_add_curation_and_multiple_roles', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

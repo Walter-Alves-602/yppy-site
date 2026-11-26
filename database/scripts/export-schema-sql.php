@@ -29,8 +29,9 @@ config(['database.connections.schema_export' => [
 ]]);
 
 $connection = DB::connection('schema_export');
-// Evita qualquer tentativa de consultar a versão do servidor.
-$connection->setPdo(fn () => throw new RuntimeException('Sem conexão: modo exportação.'));
+// Nenhum servidor é contatado: as migrations rodam em modo "pretend". O PDO em memória
+// só é usado pelo Laravel para escapar textos ao registrar consultas com valores.
+$connection->setPdo(new PDO('sqlite::memory:'));
 DB::setDefaultConnection('schema_export');
 
 $files = glob(database_path('migrations/*.php'));
@@ -54,6 +55,10 @@ foreach ($files as $file) {
     $out[] = "-- {$name}";
     foreach ($queries as $q) {
         $sql = $q['query'];
+        // Consultas de leitura (usadas para mover dados) não fazem sentido num banco novo.
+        if (preg_match('/^\s*select\b/i', $sql)) {
+            continue;
+        }
         foreach ($q['bindings'] as $b) {
             $sql = preg_replace('/\?/', "'".addslashes((string) $b)."'", $sql, 1);
         }
