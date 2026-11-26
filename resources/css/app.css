@@ -19,6 +19,24 @@
     font-display: swap;
 }
 
+/* Louis George Café: texto. O navegador só baixa as variações que a página usar. */
+@font-face {
+    font-family: 'Louis George Cafe';
+    /* O arquivo "Light" se declara como família separada, peso 400: aqui é o 300 da mesma família. */
+    src: url('../fonts/louis-george-cafe-light.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Louis George Cafe';
+    src: url('../fonts/louis-george-cafe-light-italic.ttf') format('truetype');
+    font-weight: 300;
+    font-style: italic;
+    font-display: swap;
+}
+
 @font-face {
     font-family: 'Louis George Cafe';
     src: url('../fonts/louis-george-cafe.ttf') format('truetype');
@@ -27,12 +45,61 @@
     font-display: swap;
 }
 
-/* Só a variação "Book Oblique" foi fornecida: o texto sai inclinado. */
+@font-face {
+    font-family: 'Louis George Cafe';
+    src: url('../fonts/louis-george-cafe-italic.ttf') format('truetype');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* Negrito real para destaques (500–900 usam este arquivo). */
+@font-face {
+    font-family: 'Louis George Cafe';
+    src: url('../fonts/louis-george-cafe-bold.ttf') format('truetype');
+    font-weight: 500 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Louis George Cafe';
+    src: url('../fonts/louis-george-cafe-bold-italic.ttf') format('truetype');
+    font-weight: 500 900;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* Simply Mono: subtítulos e divisões. */
+@font-face {
+    font-family: 'Simply Mono';
+    src: url('../fonts/simply-mono-book.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 @font-face {
     font-family: 'Simply Mono';
     src: url('../fonts/simply-mono-book-oblique.ttf') format('truetype');
     font-weight: 400;
-    font-style: oblique;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Simply Mono';
+    src: url('../fonts/simply-mono-bold.ttf') format('truetype');
+    font-weight: 500 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Simply Mono';
+    src: url('../fonts/simply-mono-bold-oblique.ttf') format('truetype');
+    font-weight: 500 900;
+    font-style: italic;
     font-display: swap;
 }
 
@@ -136,11 +203,12 @@
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
     --ring: #cd46bb;
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
+    /* Gráficos do painel: cores da paleta */
+    --chart-1: #8255cd;
+    --chart-2: #cd46bb;
+    --chart-3: #ff99e6;
+    --chart-4: #ff4500;
+    --chart-5: #f7d80a;
     /* Formas orgânicas e arredondadas (sistema formal do manual) */
     --radius: 1rem;
     --sidebar: oklch(0.985 0 0);
