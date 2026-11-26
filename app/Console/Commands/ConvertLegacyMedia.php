@@ -38,12 +38,19 @@ class ConvertLegacyMedia extends Command
     /** @var list<string> */
     private array $missing = [];
 
+    /** @var array<string, string> */
+    private array $failed = [];
+
     private int $bytesBefore = 0;
 
     private int $bytesAfter = 0;
 
     public function handle(): int
     {
+        // Algumas páginas foram enviadas em resolução de impressão (até ~73 megapixels):
+        // aberta pelo GD, uma imagem dessas ocupa ~300 MB. Roda só na máquina local.
+        ini_set('memory_limit', '2048M');
+
         $source = rtrim(str_replace('\\', '/', base_path($this->option('source'))), '/');
         if (! is_dir($source)) {
             $source = rtrim(str_replace('\\', '/', (string) $this->option('source')), '/');
@@ -79,6 +86,10 @@ class ConvertLegacyMedia extends Command
 
         foreach ($this->missing as $path) {
             $this->warn("Arquivo de origem não encontrado (mantido como estava): {$path}");
+        }
+
+        foreach ($this->failed as $path => $error) {
+            $this->error("Falha ao converter (mantido como estava): {$path}: {$error}");
         }
 
         return self::SUCCESS;
@@ -146,7 +157,14 @@ class ConvertLegacyMedia extends Command
                     continue;
                 }
                 $base = sprintf('works/%d/chapters/%d/%03d', $page->work_id, $page->chapter_id, $page->position);
-                $result = $optimizer->store($file, $base, self::PAGE_WIDTH);
+                try {
+                    $result = $optimizer->store($file, $base, self::PAGE_WIDTH);
+                } catch (\Throwable $e) {
+                    $this->failed[$page->path] = $e->getMessage();
+                    $bar->advance();
+
+                    continue;
+                }
                 DB::table('chapter_pages')->where('id', $page->id)->update([
                     'path' => $result['path'],
                     'width' => $result['width'],
