@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\ReviewStatus;
+use App\Http\Controllers\Controller;
+use App\Models\AuthorApplication;
+use App\Models\Chapter;
+use App\Models\Work;
+use App\Models\WorkRevision;
+use App\Support\Curation;
+use App\Support\Media\MediaUrl;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Fila de curadoria: obras, capítulos, edições propostas e pedidos de autor.
+ * Só curador e admin. Classificação indicativa é definida aqui, na aprovação da obra.
+ */
+class CurationController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        abort_unless($request->user()->isReviewer(), 403);
+
+        $pending = ReviewStatus::Pending;
+
+        return Inertia::render('admin/curation/Index', [
+            'works' => Work::where('review_status', $pending)->with('createdBy:id,name')->oldest('submitted_at')->get()
+                ->map(fn (Work $w) => [
+                    'id' => $w->id,
+                    'title' => $w->title,
+                    'cover' => $w->coverUrl(400),
+                    'synopsis' => str($w->synopsis)->limit(280)->toString(),
+                    'isAdult' => $w->is_adult,
+                    'ageRating' => $w->age_rating,
+                    'submittedBy' => $w->createdBy?->name,
+                    'submittedAt' => $w->submitted_at?->toIso8601String(),
+                    'previewUrl' => route('works.show', $w),
+                    'editUrl' => route('admin.works.edit', $w),
+                ]),
+            'chapters' => Chapter::where('review_status', $pending)->with('work:id,slug,title')->withCount('pages')->oldest('submitted_at')->get()
+                ->map(fn (Chapter $c) => [
+                    'id' => $c->id,
+                    'title' => $c->displayTitle(),
+                    'work' => $c->work->title,
+                    'pages' => $c->pages_count,
+                    'warning' => $c->warning,
+                    'submittedAt' => $c->submitted_at?->toIso8601String(),
+                    'previewUrl' => route('chapters.show', [$c->work, $c]),
+                ]),
+            'revisions' => WorkRevision::where('status', $pending)->with(['work', 'submittedBy:id,name'])->oldest()->get()
+                ->map(fn (WorkRevision $r) => [
+                    'id' => $r->id,
+                    'work' => $r->work->title,
+                    'submittedBy' => $r->submittedBy?->name,
+                    'submittedAt' => $r->created_at?->toIso8601String(),
+                    'changes' => collect($r->proposedChanges())->map(fn ($new, $field) => [
+                        'field' => $field,
+                        'before' => $this->display($field, $r->work->{$field}),
+                        'after' => $this->display($field, $new),
+                    ])->values(),
+                ]),
+            'applications' => AuthorApplication::where('status', $pending)->with('user:id,name,email')->oldest()->get()
+                ->map(fn (AuthorApplication $a) => [
+                    'id' => $a->id,
+                    'name' => $a->user->name,
+                    'email' => $a->user->email,
+                    'message' => $a->message,
+                    'portfolioUrl' => $a->portfolio_url,
+                    'createdAt' => $a->created_at?->toIso8601String(),
+                ]),
+            'ageRatings' => collect(Curation::AGE_RATINGS)->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values(),
+        ]);
+    }
+
+    public function approveWork(Request $request, Work $work): RedirectResponse
+    {
+        Gate::authorize('review', $work);
+        $data = $request->validate([
+            // Classificação indicativa: responsabilidade do curador, obrigatória para publicar.
+            'age_rating' => ['required', Rule::in(array_keys(Curation::AGE_RATINGS))],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ], ['age_rating.required' => 'Defina a classificação indicativa para aprovar a obra.']);
+
+        $work->forceFill(['age_rating' => $data['age_rating']]);
+        $work->approve($request->user(), $data['notes'] ?? null);
+
+        return $this->done("\"{$work->title}\" aprovada e publicada.");
+    }
+
+    public function rejectWork(Request $request, Work $work): RedirectResponse
+    {
+        Gate::authorize('review', $work);
+        $work->reject($request->user(), $this->notes($request));
+
+        return $this->done("\"{$work->title}\" recusada. O autor verá a sua observação.");
+    }
+
+    public function approveChapter(Request $request, Chapter $chapter): RedirectResponse
+    {
+        Gate::authorize('review', $chapter);
+        $chapter->approve($request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
+        $chapter->work->forceFill(['last_chapter_at' => now()])->save();
+
+        return $this->done("\"{$chapter->displayTitle()}\" aprovado e publicado.");
+    }
+
+    public function rejectChapter(Request $request, Chapter $chapter): RedirectResponse
+    {
+        Gate::authorize('review', $chapter);
+        $chapter->reject($request->user(), $this->notes($request));
+
+        return $this->done("\"{$chapter->displayTitle()}\" recusado.");
+    }
+
+    public function approveRevision(Request $request, WorkRevision $revision): RedirectResponse
+    {
+        Gate::authorize('review', $revision->work);
+        abort_unless($revision->status === ReviewStatus::Pending, 422);
+        $revision->approve($request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
+
+        return $this->done("Alterações de \"{$revision->work->title}\" aplicadas.");
+    }
+
+    public function rejectRevision(Request $request, WorkRevision $revision): RedirectResponse
+    {
+        Gate::authorize('review', $revision->work);
+        abort_unless($revision->status === ReviewStatus::Pending, 422);
+        $revision->reject($request->user(), $this->notes($request));
+
+        return $this->done('Alterações recusadas.');
+    }
+
+    public function approveApplication(Request $request, AuthorApplication $application): RedirectResponse
+    {
+        abort_unless($request->user()->isReviewer() && $application->status === ReviewStatus::Pending, 403);
+        $application->approve($request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
+
+        return $this->done("{$application->user->name} agora é autor(a).");
+    }
+
+    public function rejectApplication(Request $request, AuthorApplication $application): RedirectResponse
+    {
+        abort_unless($request->user()->isReviewer() && $application->status === ReviewStatus::Pending, 403);
+        $application->reject($request->user(), $this->notes($request));
+
+        return $this->done('Pedido recusado.');
+    }
+
+    // ------------------------------------------------------------------------
+
+    private function notes(Request $request): string
+    {
+        return $request->validate(
+            ['notes' => ['required', 'string', 'max:2000']],
+            ['notes.required' => 'Explique o motivo: o autor vai ler esta observação para ajustar o conteúdo.'],
+        )['notes'];
+    }
+
+    private function done(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+
+    private function display(string $field, mixed $value): ?string
+    {
+        if ($value instanceof \BackedEnum) {
+            $value = $value->value;
+        }
+
+        return match ($field) {
+            'cover_path', 'banner_path' => MediaUrl::for($value),
+            'is_adult' => $value ? 'Sim' : 'Não',
+            default => $value === null ? null : (string) $value,
+        };
+    }
+}

@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** Contador ao lado do item (ex.: pendências da curadoria) */
+    badge?: number;
 };

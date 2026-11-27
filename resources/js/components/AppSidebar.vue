@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { BookOpen, ExternalLink, LayoutGrid, ShieldCheck } from '@lucide/vue';
+import { computed } from 'vue';
+import CurationController from '@/actions/App/Http/Controllers/Admin/CurationController';
+import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
+import WorkController from '@/actions/App/Http/Controllers/Admin/WorkController';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -14,28 +18,41 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { home } from '@/routes';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
+const page = usePage();
+const can = computed(() => page.props.auth.can);
+
+// Itens conforme o perfil (o servidor também bloqueia o que não for permitido).
+const mainNavItems = computed<NavItem[]>(() => {
+    if (!can.value?.usePanel) {
+        return [];
+    }
+
+    const items: NavItem[] = [
+        { title: 'Início', href: DashboardController(), icon: LayoutGrid },
+        {
+            title: can.value.staff ? 'Obras' : 'Minhas obras',
+            href: WorkController.index(),
+            icon: BookOpen,
+        },
+    ];
+
+    if (can.value.review) {
+        items.push({
+            title: 'Curadoria',
+            href: CurationController.index(),
+            icon: ShieldCheck,
+            badge: Number(page.props.pendingReviews ?? 0),
+        });
+    }
+
+    return items;
+});
 
 const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
+    { title: 'Ver o site', href: home(), icon: ExternalLink },
 ];
 </script>
 
@@ -45,7 +62,7 @@ const footerNavItems: NavItem[] = [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                        <Link :href="DashboardController()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

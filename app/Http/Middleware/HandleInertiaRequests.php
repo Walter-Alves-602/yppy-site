@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Role;
+use App\Support\Curation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,12 +37,23 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                // O que a interface pode mostrar (a autorização de verdade é feita no servidor).
+                'can' => [
+                    'usePanel' => $user && ($user->isStaff() || $user->hasRole(Role::Author)),
+                    'review' => (bool) $user?->isReviewer(),
+                    'staff' => (bool) $user?->isStaff(),
+                    'admin' => (bool) $user?->hasRole(Role::Admin),
+                ],
             ],
+            // Itens aguardando curadoria (badge no menu); só calcula para curador/admin.
+            'pendingReviews' => fn () => $user?->isReviewer() ? Curation::pendingCount() : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

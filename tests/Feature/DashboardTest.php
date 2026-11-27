@@ -16,12 +16,13 @@ class DashboardTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_users_can_visit_the_dashboard()
+    public function test_readers_are_sent_to_their_profile()
     {
+        // "Minha conta": leitor vai para o perfil; equipe e autores, para o painel (ver WorksPanelTest).
         $user = User::factory()->create();
         $this->actingAs($user);
 
         $response = $this->get(route('dashboard'));
-        $response->assertOk();
+        $response->assertRedirect(route('profile.edit'));
     }
 }

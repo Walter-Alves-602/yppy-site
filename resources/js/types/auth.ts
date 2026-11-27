@@ -10,8 +10,17 @@ export type User = {
     [key: string]: unknown;
 };
 
+/** O que a interface pode mostrar (o servidor sempre confere de novo). */
+export type AuthCan = {
+    usePanel: boolean;
+    review: boolean;
+    staff: boolean;
+    admin: boolean;
+};
+
 export type Auth = {
     user: User;
+    can: AuthCan;
 };
 
 export type Passkey = {

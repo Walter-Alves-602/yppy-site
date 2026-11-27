@@ -1,0 +1,330 @@
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import { ExternalLink } from '@lucide/vue';
+import CurationController from '@/actions/App/Http/Controllers/Admin/CurationController';
+import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
+import ReviewActions from '@/components/admin/ReviewActions.vue';
+import Heading from '@/components/Heading.vue';
+
+defineOptions({
+    layout: {
+        breadcrumbs: [
+            { title: 'Painel', href: DashboardController() },
+            { title: 'Curadoria', href: CurationController.index() },
+        ],
+    },
+});
+
+type Option = { value: string; label: string };
+
+defineProps<{
+    works: {
+        id: number;
+        title: string;
+        cover: string | null;
+        synopsis: string;
+        isAdult: boolean;
+        ageRating: string | null;
+        submittedBy: string | null;
+        submittedAt: string | null;
+        previewUrl: string;
+        editUrl: string;
+    }[];
+    chapters: {
+        id: number;
+        title: string;
+        work: string;
+        pages: number;
+        warning: string | null;
+        submittedAt: string | null;
+        previewUrl: string;
+    }[];
+    revisions: {
+        id: number;
+        work: string;
+        submittedBy: string | null;
+        submittedAt: string | null;
+        changes: {
+            field: string;
+            before: string | null;
+            after: string | null;
+        }[];
+    }[];
+    applications: {
+        id: number;
+        name: string;
+        email: string;
+        message: string;
+        portfolioUrl: string | null;
+        createdAt: string | null;
+    }[];
+    ageRatings: Option[];
+}>();
+
+const fieldLabels: Record<string, string> = {
+    title: 'Título',
+    alternative_title: 'Título alternativo',
+    synopsis: 'Sinopse',
+    cover_path: 'Capa',
+    status: 'Situação',
+    is_adult: 'Conteúdo adulto',
+    release_year: 'Ano',
+};
+
+const when = (iso: string | null) =>
+    iso
+        ? new Intl.DateTimeFormat('pt-BR', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+          }).format(new Date(iso))
+        : '';
+</script>
+
+<template>
+    <Head title="Curadoria" />
+
+    <div class="max-w-5xl space-y-10 p-4 md:p-6">
+        <Heading
+            title="Curadoria"
+            description="O que for aprovado aparece no site imediatamente. Recusas voltam para o autor com a sua observação."
+        />
+
+        <p
+            v-if="
+                !works.length &&
+                !chapters.length &&
+                !revisions.length &&
+                !applications.length
+            "
+            class="rounded-2xl border p-10 text-center text-muted-foreground"
+        >
+            Nada aguardando curadoria. 🎉
+        </p>
+
+        <!-- Obras novas -->
+        <section v-if="works.length" aria-labelledby="obras">
+            <h2 id="obras" class="mb-4 text-lg font-bold">
+                Obras novas ({{ works.length }})
+            </h2>
+            <ul class="space-y-4">
+                <li
+                    v-for="work in works"
+                    :key="work.id"
+                    class="flex flex-wrap gap-5 rounded-2xl border p-5"
+                >
+                    <img
+                        v-if="work.cover"
+                        :src="work.cover"
+                        alt=""
+                        class="h-40 w-28 rounded-xl object-cover"
+                    />
+                    <div class="min-w-64 flex-1 space-y-3">
+                        <div>
+                            <p class="text-lg font-bold">{{ work.title }}</p>
+                            <p class="text-sm text-muted-foreground">
+                                Enviada por {{ work.submittedBy ?? '—' }} em
+                                {{ when(work.submittedAt) }}
+                                <template v-if="work.isAdult">
+                                    · autor marcou como conteúdo adulto
+                                </template>
+                            </p>
+                        </div>
+                        <p class="text-sm">{{ work.synopsis }}</p>
+                        <div class="flex gap-4 text-sm">
+                            <a
+                                :href="work.previewUrl"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex items-center gap-1 underline underline-offset-4"
+                            >
+                                Ver prévia <ExternalLink class="size-3.5" />
+                            </a>
+                            <Link
+                                :href="work.editUrl"
+                                class="underline underline-offset-4"
+                            >
+                                Ver cadastro completo
+                            </Link>
+                        </div>
+                        <ReviewActions
+                            :id-prefix="`obra-${work.id}`"
+                            :approve="
+                                CurationController.approveWork.form(work.id)
+                            "
+                            :reject="
+                                CurationController.rejectWork.form(work.id)
+                            "
+                            :age-ratings="ageRatings"
+                            :current-age-rating="work.ageRating"
+                        />
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Capítulos -->
+        <section v-if="chapters.length" aria-labelledby="capitulos">
+            <h2 id="capitulos" class="mb-4 text-lg font-bold">
+                Capítulos ({{ chapters.length }})
+            </h2>
+            <ul class="space-y-4">
+                <li
+                    v-for="chapter in chapters"
+                    :key="chapter.id"
+                    class="space-y-3 rounded-2xl border p-5"
+                >
+                    <div>
+                        <p class="font-bold">
+                            {{ chapter.work }} — {{ chapter.title }}
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                            {{ chapter.pages }} página(s) · enviado em
+                            {{ when(chapter.submittedAt) }}
+                        </p>
+                        <p v-if="chapter.warning" class="mt-1 text-sm">
+                            <strong>Aviso de conteúdo:</strong>
+                            {{ chapter.warning }}
+                        </p>
+                    </div>
+                    <a
+                        :href="chapter.previewUrl"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-1 text-sm underline underline-offset-4"
+                    >
+                        Ler o capítulo <ExternalLink class="size-3.5" />
+                    </a>
+                    <ReviewActions
+                        :id-prefix="`cap-${chapter.id}`"
+                        :approve="
+                            CurationController.approveChapter.form(chapter.id)
+                        "
+                        :reject="
+                            CurationController.rejectChapter.form(chapter.id)
+                        "
+                    />
+                </li>
+            </ul>
+        </section>
+
+        <!-- Alterações em obras publicadas -->
+        <section v-if="revisions.length" aria-labelledby="alteracoes">
+            <h2 id="alteracoes" class="mb-4 text-lg font-bold">
+                Alterações em obras publicadas ({{ revisions.length }})
+            </h2>
+            <ul class="space-y-4">
+                <li
+                    v-for="revision in revisions"
+                    :key="revision.id"
+                    class="space-y-3 rounded-2xl border p-5"
+                >
+                    <p class="font-bold">{{ revision.work }}</p>
+                    <p class="text-sm text-muted-foreground">
+                        Proposta por {{ revision.submittedBy ?? '—' }} em
+                        {{ when(revision.submittedAt) }}
+                    </p>
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-muted-foreground">
+                                <th class="py-1 pr-4 font-normal">Campo</th>
+                                <th class="py-1 pr-4 font-normal">No ar</th>
+                                <th class="py-1 font-normal">Proposto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="change in revision.changes"
+                                :key="change.field"
+                                class="border-t align-top"
+                            >
+                                <th class="py-2 pr-4 text-left font-bold">
+                                    {{
+                                        fieldLabels[change.field] ??
+                                        change.field
+                                    }}
+                                </th>
+                                <td class="py-2 pr-4 whitespace-pre-line">
+                                    <img
+                                        v-if="
+                                            change.field === 'cover_path' &&
+                                            change.before
+                                        "
+                                        :src="change.before"
+                                        alt="Capa atual"
+                                        class="h-28 rounded-lg"
+                                    />
+                                    <span v-else>{{
+                                        change.before ?? '—'
+                                    }}</span>
+                                </td>
+                                <td class="py-2 whitespace-pre-line">
+                                    <img
+                                        v-if="
+                                            change.field === 'cover_path' &&
+                                            change.after
+                                        "
+                                        :src="change.after"
+                                        alt="Capa proposta"
+                                        class="h-28 rounded-lg"
+                                    />
+                                    <span v-else>{{
+                                        change.after ?? '—'
+                                    }}</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <ReviewActions
+                        :id-prefix="`alt-${revision.id}`"
+                        :approve="
+                            CurationController.approveRevision.form(revision.id)
+                        "
+                        :reject="
+                            CurationController.rejectRevision.form(revision.id)
+                        "
+                    />
+                </li>
+            </ul>
+        </section>
+
+        <!-- Pedidos para virar autor -->
+        <section v-if="applications.length" aria-labelledby="autores">
+            <h2 id="autores" class="mb-4 text-lg font-bold">
+                Pedidos para virar autor ({{ applications.length }})
+            </h2>
+            <ul class="space-y-4">
+                <li
+                    v-for="app in applications"
+                    :key="app.id"
+                    class="space-y-3 rounded-2xl border p-5"
+                >
+                    <p class="font-bold">
+                        {{ app.name }}
+                        <span class="font-normal text-muted-foreground">
+                            ({{ app.email }})
+                        </span>
+                    </p>
+                    <p class="text-sm whitespace-pre-line">{{ app.message }}</p>
+                    <a
+                        v-if="app.portfolioUrl"
+                        :href="app.portfolioUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 text-sm underline underline-offset-4"
+                    >
+                        Portfólio <ExternalLink class="size-3.5" />
+                    </a>
+                    <ReviewActions
+                        :id-prefix="`autor-${app.id}`"
+                        :approve="
+                            CurationController.approveApplication.form(app.id)
+                        "
+                        :reject="
+                            CurationController.rejectApplication.form(app.id)
+                        "
+                    />
+                </li>
+            </ul>
+        </section>
+    </div>
+</template>
