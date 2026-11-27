@@ -175,6 +175,52 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Site público: cores semânticas que mudam entre tema claro e escuro */
+    --color-site-bg: var(--site-bg);
+    --color-site-fg: var(--site-fg);
+    --color-site-muted: var(--site-muted);
+    --color-site-band: var(--site-band);
+    --color-site-band-strong: var(--site-band-strong);
+    --color-site-card: var(--site-card);
+    --color-site-footer: var(--site-footer);
+    --color-site-heading: var(--site-heading);
+    --color-site-link: var(--site-link);
+    --color-site-border: var(--site-border);
+}
+
+/*
+ * Tema do site público. O manual de marca só define a versão clara; o escuro é
+ * uma extensão: fundo quase preto, títulos e links em rosa (#FF99E6) porque o
+ * roxo sobre fundo escuro fica com contraste baixo (3,85:1). Botões continuam
+ * roxos com texto branco nos dois temas. Contrastes conferidos (WCAG AA):
+ *   claro:  texto 21:1 · secundário 6,2:1 · link roxo no cartão 4,6:1
+ *   escuro: texto 17,8:1 · secundário 8,4:1 · rosa no fundo 10,2:1 · rosa na faixa 9:1
+ */
+:root {
+    --site-bg: #ffffff;
+    --site-fg: #000000;
+    --site-muted: rgb(0 0 0 / 0.62);
+    --site-band: #ffd7f5;
+    --site-band-strong: #ff99e6;
+    --site-card: #fff0fb;
+    --site-footer: #ffbdef;
+    --site-heading: #8255cd;
+    --site-link: #8255cd;
+    --site-border: rgb(0 0 0 / 0.1);
+}
+
+.dark {
+    --site-bg: #0e0b10;
+    --site-fg: #f7f3f8;
+    --site-muted: rgb(247 243 248 / 0.68);
+    --site-band: #211628;
+    --site-band-strong: #3a2350;
+    --site-card: #1a1220;
+    --site-footer: #211628;
+    --site-heading: #ff99e6;
+    --site-link: #ff99e6;
+    --site-border: rgb(255 255 255 / 0.12);
 }
 
 /*
@@ -223,14 +269,14 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
+    --background: #0e0b10;
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
+    --card: #0e0b10;
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
+    --popover: #0e0b10;
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    --primary: #8255cd;
+    --primary-foreground: #ffffff;
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
@@ -241,7 +287,7 @@
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --border: oklch(0.269 0 0);
     --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
+    --ring: #cd46bb;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
@@ -254,7 +300,7 @@
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --sidebar-ring: #cd46bb;
 }
 
 @layer base {

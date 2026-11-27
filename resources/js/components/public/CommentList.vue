@@ -19,12 +19,14 @@ const formatDate = (iso: string | null) =>
 
 <template>
     <section aria-labelledby="comentarios">
-        <h2 id="comentarios" class="font-mono text-2xl text-yppy-roxo">
+        <h2 id="comentarios" class="font-mono text-2xl text-site-link">
             Comentários
-            <span class="text-base text-black/50">({{ comments.length }})</span>
+            <span class="text-base text-site-muted"
+                >({{ comments.length }})</span
+            >
         </h2>
 
-        <p v-if="!comments.length" class="mt-4 text-black/60">
+        <p v-if="!comments.length" class="mt-4 text-site-muted">
             Ainda não há comentários.
         </p>
 
@@ -32,11 +34,11 @@ const formatDate = (iso: string | null) =>
             <li
                 v-for="comment in comments"
                 :key="comment.id"
-                class="rounded-2xl bg-yppy-rosa-65/40 p-5"
+                class="rounded-2xl bg-site-card p-5"
             >
                 <p class="text-sm">
                     <strong>{{ comment.author }}</strong>
-                    <span class="text-black/50">
+                    <span class="text-site-muted">
                         · {{ formatDate(comment.createdAt) }}</span
                     >
                 </p>
@@ -49,7 +51,7 @@ const formatDate = (iso: string | null) =>
                     <li v-for="reply in comment.replies" :key="reply.id">
                         <p class="text-sm">
                             <strong>{{ reply.author }}</strong>
-                            <span class="text-black/50">
+                            <span class="text-site-muted">
                                 · {{ formatDate(reply.createdAt) }}</span
                             >
                         </p>

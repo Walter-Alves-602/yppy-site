@@ -27,15 +27,15 @@ const formatDate = (iso: string | null) =>
     <Head title="Início" />
 
     <!-- Hero conforme a aplicação "Site" do manual de marca (pág. 42) -->
-    <section class="relative overflow-hidden bg-yppy-rosa-65/70">
+    <section class="relative overflow-hidden bg-site-band">
         <BrandY
-            class="absolute -top-6 right-[8%] hidden h-48 rotate-12 text-yppy-rosa md:block"
+            class="absolute -top-6 right-[8%] hidden h-48 rotate-12 text-site-band-strong md:block"
         />
         <BrandY
-            class="absolute right-[24%] -bottom-10 hidden h-32 -rotate-12 text-yppy-rosa lg:block"
+            class="absolute right-[24%] -bottom-10 hidden h-32 -rotate-12 text-site-band-strong lg:block"
         />
         <BrandY
-            class="absolute top-10 right-[40%] hidden h-16 rotate-6 text-yppy-rosa xl:block"
+            class="absolute top-10 right-[40%] hidden h-16 rotate-6 text-site-band-strong xl:block"
         />
 
         <div
@@ -43,20 +43,20 @@ const formatDate = (iso: string | null) =>
         >
             <div>
                 <h1
-                    class="font-display text-5xl leading-[1.05] text-yppy-roxo sm:text-6xl"
+                    class="font-display text-5xl leading-[1.05] text-site-link sm:text-6xl"
                 >
                     Criamos histórias que transformam
                 </h1>
                 <div class="mt-8 flex flex-wrap gap-3">
                     <Link
                         href="/sobre"
-                        class="rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-black"
+                        class="rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-site-fg hover:text-site-bg"
                     >
                         Conheça a Yppy
                     </Link>
                     <Link
                         href="/leronline"
-                        class="rounded-full border-2 border-yppy-roxo bg-white px-6 py-3 font-bold text-yppy-roxo hover:bg-yppy-roxo hover:text-white"
+                        class="rounded-full border-2 border-site-link bg-site-bg px-6 py-3 font-bold text-site-link hover:bg-yppy-roxo hover:text-white"
                     >
                         Ler online
                     </Link>
@@ -64,7 +64,7 @@ const formatDate = (iso: string | null) =>
             </div>
             <p class="text-xl leading-relaxed md:text-2xl">
                 Desenvolvendo talentos, projetos e experiências criativas com
-                <mark class="rounded-md bg-white px-1.5">
+                <mark class="rounded-md bg-site-bg px-1.5 text-site-fg">
                     impacto positivo e propósito.
                 </mark>
             </p>
@@ -76,13 +76,13 @@ const formatDate = (iso: string | null) =>
             <div class="flex items-baseline justify-between gap-4">
                 <h2
                     id="novos-capitulos"
-                    class="font-mono text-2xl text-yppy-roxo sm:text-3xl"
+                    class="font-mono text-2xl text-site-link sm:text-3xl"
                 >
                     Capítulos novos
                 </h2>
                 <Link
                     href="/leronline"
-                    class="text-sm text-yppy-roxo underline underline-offset-4"
+                    class="text-sm text-site-link underline underline-offset-4"
                 >
                     Ver todas as obras
                 </Link>
@@ -91,7 +91,7 @@ const formatDate = (iso: string | null) =>
                 <li v-for="chapter in latestChapters" :key="chapter.url">
                     <Link
                         :href="chapter.url"
-                        class="flex items-center gap-4 rounded-2xl border border-black/10 p-3 transition-colors hover:border-yppy-roxo hover:bg-yppy-rosa-65/30"
+                        class="flex items-center gap-4 rounded-2xl border border-site-border p-3 transition-colors hover:border-site-link hover:bg-site-card"
                     >
                         <img
                             v-if="chapter.work.cover"
@@ -106,10 +106,10 @@ const formatDate = (iso: string | null) =>
                             <span class="block truncate font-bold">{{
                                 chapter.work.title
                             }}</span>
-                            <span class="block text-black/70">{{
+                            <span class="block text-site-muted">{{
                                 chapter.title
                             }}</span>
-                            <span class="block text-xs text-black/50">{{
+                            <span class="block text-xs text-site-muted">{{
                                 formatDate(chapter.publishedAt)
                             }}</span>
                         </span>
@@ -121,7 +121,7 @@ const formatDate = (iso: string | null) =>
         <section v-if="featured.length" aria-labelledby="destaques">
             <h2
                 id="destaques"
-                class="font-mono text-2xl text-yppy-roxo sm:text-3xl"
+                class="font-mono text-2xl text-site-link sm:text-3xl"
             >
                 Destaques
             </h2>
@@ -137,7 +137,7 @@ const formatDate = (iso: string | null) =>
         <section v-if="popular.length" aria-labelledby="mais-lidas">
             <h2
                 id="mais-lidas"
-                class="font-mono text-2xl text-yppy-roxo sm:text-3xl"
+                class="font-mono text-2xl text-site-link sm:text-3xl"
             >
                 Mais lidas
             </h2>
@@ -165,7 +165,7 @@ const formatDate = (iso: string | null) =>
                 Conheça as formas de publicar com a gente.
             </p>
             <Link
-                href="/colabore"
+                href="/colabore-com-a-yppy"
                 class="mt-6 inline-block rounded-full bg-white px-6 py-3 font-bold text-yppy-roxo hover:bg-black hover:text-white"
             >
                 Colabore com a Yppy

@@ -3,7 +3,9 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Menu, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import florColorida from '../../images/brand/flor-colorida.svg';
+import logoBranco from '../../images/brand/logo-branco.svg';
 import logoPrincipal from '../../images/brand/logo-principal.svg';
+import ThemeToggle from '@/components/public/ThemeToggle.vue';
 import { dashboard, home, login } from '@/routes';
 
 /*
@@ -30,7 +32,7 @@ const isCurrent = (href: string) => {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-white text-black">
+    <div class="flex min-h-screen flex-col bg-site-bg text-site-fg">
         <a
             href="#conteudo"
             class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-yppy-roxo focus:px-4 focus:py-2 focus:text-white"
@@ -38,7 +40,7 @@ const isCurrent = (href: string) => {
             Pular para o conteúdo
         </a>
 
-        <header class="border-b border-black/5 bg-white">
+        <header class="border-b border-site-border bg-site-bg">
             <div
                 class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3 sm:px-6"
             >
@@ -50,7 +52,14 @@ const isCurrent = (href: string) => {
                     <img
                         :src="logoPrincipal"
                         alt="Yppy Productions"
-                        class="h-14 w-auto sm:h-16"
+                        class="h-14 w-auto sm:h-16 dark:hidden"
+                        width="130"
+                        height="67"
+                    />
+                    <img
+                        :src="logoBranco"
+                        alt="Yppy Productions"
+                        class="hidden h-14 w-auto sm:h-16 dark:block"
                         width="130"
                         height="67"
                     />
@@ -64,10 +73,10 @@ const isCurrent = (href: string) => {
                         v-for="item in nav"
                         :key="item.href"
                         :href="item.href"
-                        class="text-[15px] transition-colors hover:text-yppy-roxo"
+                        class="text-[15px] transition-colors hover:text-site-link"
                         :class="
                             isCurrent(item.href)
-                                ? 'font-bold text-yppy-roxo'
+                                ? 'font-bold text-site-link'
                                 : ''
                         "
                         :aria-current="
@@ -77,36 +86,40 @@ const isCurrent = (href: string) => {
                         {{ item.label }}
                     </Link>
                     <Link
-                        href="/colabore"
-                        class="rounded-full bg-yppy-rosa px-4 py-1.5 text-[15px] transition-colors hover:bg-yppy-roxo hover:text-white"
+                        href="/colabore-com-a-yppy"
+                        class="rounded-full bg-yppy-rosa px-4 py-1.5 text-[15px] text-black transition-colors hover:bg-yppy-roxo hover:text-white"
                     >
                         Colabore
                     </Link>
                     <Link
                         :href="user ? dashboard() : login()"
-                        class="text-[15px] text-black/70 transition-colors hover:text-yppy-roxo"
+                        class="text-[15px] text-site-muted transition-colors hover:text-site-link"
                     >
                         {{ user ? 'Minha conta' : 'Entrar' }}
                     </Link>
+                    <ThemeToggle />
                 </nav>
 
-                <button
-                    type="button"
-                    class="rounded-full p-2 md:hidden"
-                    :aria-expanded="menuOpen"
-                    aria-controls="menu-mobile"
-                    :aria-label="menuOpen ? 'Fechar menu' : 'Abrir menu'"
-                    @click="menuOpen = !menuOpen"
-                >
-                    <X v-if="menuOpen" class="size-6" />
-                    <Menu v-else class="size-6" />
-                </button>
+                <div class="flex items-center gap-1 md:hidden">
+                    <ThemeToggle />
+                    <button
+                        type="button"
+                        class="rounded-full p-2"
+                        :aria-expanded="menuOpen"
+                        aria-controls="menu-mobile"
+                        :aria-label="menuOpen ? 'Fechar menu' : 'Abrir menu'"
+                        @click="menuOpen = !menuOpen"
+                    >
+                        <X v-if="menuOpen" class="size-6" />
+                        <Menu v-else class="size-6" />
+                    </button>
+                </div>
             </div>
 
             <nav
                 v-show="menuOpen"
                 id="menu-mobile"
-                class="border-t border-black/5 px-4 pb-4 md:hidden"
+                class="border-t border-site-border px-4 pb-4 md:hidden"
                 aria-label="Menu principal"
             >
                 <Link
@@ -115,20 +128,20 @@ const isCurrent = (href: string) => {
                     :href="item.href"
                     class="block py-3 text-lg"
                     :class="
-                        isCurrent(item.href) ? 'font-bold text-yppy-roxo' : ''
+                        isCurrent(item.href) ? 'font-bold text-site-link' : ''
                     "
                 >
                     {{ item.label }}
                 </Link>
                 <Link
-                    href="/colabore"
-                    class="mt-2 inline-block rounded-full bg-yppy-rosa px-5 py-2 text-lg"
+                    href="/colabore-com-a-yppy"
+                    class="mt-2 inline-block rounded-full bg-yppy-rosa px-5 py-2 text-lg text-black"
                 >
                     Colabore
                 </Link>
                 <Link
                     :href="user ? dashboard() : login()"
-                    class="block py-3 text-lg text-black/70"
+                    class="block py-3 text-lg text-site-muted"
                 >
                     {{ user ? 'Minha conta' : 'Entrar' }}
                 </Link>
@@ -139,7 +152,7 @@ const isCurrent = (href: string) => {
             <slot />
         </main>
 
-        <footer class="mt-16 bg-yppy-rosa-65">
+        <footer class="mt-16 bg-site-footer">
             <div
                 class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:flex-row sm:justify-between sm:text-left"
             >
@@ -154,11 +167,13 @@ const isCurrent = (href: string) => {
                         v-for="item in nav"
                         :key="item.href"
                         :href="item.href"
-                        class="hover:text-yppy-roxo"
+                        class="hover:text-site-link"
                     >
                         {{ item.label }}
                     </Link>
-                    <Link href="/colabore" class="hover:text-yppy-roxo"
+                    <Link
+                        href="/colabore-com-a-yppy"
+                        class="hover:text-site-link"
                         >Colabore</Link
                     >
                 </nav>

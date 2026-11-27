@@ -74,7 +74,7 @@ const credits = Object.values(
 
     <article>
         <!-- Topo: faixa rosa clara, como o hero do manual -->
-        <div class="bg-yppy-rosa-65/60">
+        <div class="bg-site-band">
             <div
                 class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[280px_1fr] md:py-14"
             >
@@ -83,20 +83,20 @@ const credits = Object.values(
                         v-if="work.cover"
                         :src="work.cover"
                         :alt="`Capa de ${work.title}`"
-                        class="aspect-[2/3] w-full rounded-3xl bg-white object-cover"
+                        class="aspect-[2/3] w-full rounded-3xl bg-site-bg object-cover"
                         width="280"
                         height="420"
                     />
                     <div
                         v-else
-                        class="flex aspect-[2/3] items-center justify-center rounded-3xl bg-white text-black/40"
+                        class="flex aspect-[2/3] items-center justify-center rounded-3xl bg-site-bg text-site-muted"
                     >
                         Sem capa
                     </div>
                 </div>
 
                 <div class="flex flex-col justify-center">
-                    <p class="font-mono text-sm text-black/70">
+                    <p class="font-mono text-sm text-site-muted">
                         {{ work.statusLabel }}
                         <template v-if="work.releaseYear">
                             · {{ work.releaseYear }}</template
@@ -112,11 +112,14 @@ const credits = Object.values(
                     </p>
 
                     <h1
-                        class="mt-2 font-display text-4xl leading-tight text-yppy-roxo sm:text-5xl"
+                        class="mt-2 font-display text-4xl leading-tight text-site-link sm:text-5xl"
                     >
                         {{ work.title }}
                     </h1>
-                    <p v-if="work.alternativeTitle" class="mt-1 text-black/60">
+                    <p
+                        v-if="work.alternativeTitle"
+                        class="mt-1 text-site-muted"
+                    >
                         {{ work.alternativeTitle }}
                     </p>
 
@@ -124,7 +127,7 @@ const credits = Object.values(
                         <span v-for="(credit, i) in credits" :key="credit.name">
                             <template v-if="i">, </template>
                             <strong>{{ credit.name }}</strong>
-                            <span class="text-black/60">
+                            <span class="text-site-muted">
                                 ({{ credit.roles.join(' e ') }})</span
                             >
                         </span>
@@ -138,7 +141,7 @@ const credits = Object.values(
                         <li
                             v-for="genre in work.genres"
                             :key="genre.slug"
-                            class="rounded-full bg-yppy-rosa px-3 py-1 text-sm"
+                            class="rounded-full bg-yppy-rosa px-3 py-1 text-sm text-black"
                         >
                             {{ genre.name }}
                         </li>
@@ -152,7 +155,7 @@ const credits = Object.values(
                     </ul>
 
                     <dl
-                        class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-black/70"
+                        class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-site-muted"
                     >
                         <div
                             v-if="work.ratingCount"
@@ -164,7 +167,7 @@ const credits = Object.values(
                                 aria-hidden="true"
                             />
                             <dd>
-                                <strong class="text-black">{{
+                                <strong class="text-site-fg">{{
                                     work.ratingAvg.toFixed(1).replace('.', ',')
                                 }}</strong>
                                 ({{ work.ratingCount }}
@@ -194,7 +197,7 @@ const credits = Object.values(
                         <Link
                             v-if="continueReading"
                             :href="continueReading.url"
-                            class="rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white transition-colors hover:bg-black"
+                            class="rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white transition-colors hover:bg-site-fg hover:text-site-bg"
                         >
                             Continuar: {{ continueReading.title }}
                         </Link>
@@ -204,8 +207,8 @@ const credits = Object.values(
                             class="rounded-full px-6 py-3 font-bold transition-colors"
                             :class="
                                 continueReading
-                                    ? 'border-2 border-yppy-roxo text-yppy-roxo hover:bg-yppy-roxo hover:text-white'
-                                    : 'bg-yppy-roxo text-white hover:bg-black'
+                                    ? 'border-2 border-site-link text-site-link hover:bg-yppy-roxo hover:text-white'
+                                    : 'bg-yppy-roxo text-white hover:bg-site-fg hover:text-site-bg'
                             "
                         >
                             Ler do início
@@ -220,7 +223,7 @@ const credits = Object.values(
         >
             <div class="space-y-12">
                 <section v-if="work.synopsis" aria-labelledby="sinopse">
-                    <h2 id="sinopse" class="font-mono text-2xl text-yppy-roxo">
+                    <h2 id="sinopse" class="font-mono text-2xl text-site-link">
                         Sinopse
                     </h2>
                     <p class="mt-4 text-lg leading-relaxed whitespace-pre-line">
@@ -235,26 +238,27 @@ const credits = Object.values(
                 <section aria-labelledby="capitulos">
                     <h2
                         id="capitulos"
-                        class="font-mono text-2xl text-yppy-roxo"
+                        class="font-mono text-2xl text-site-link"
                     >
                         Capítulos
                     </h2>
-                    <p v-if="!chapters.length" class="mt-4 text-black/60">
+                    <p v-if="!chapters.length" class="mt-4 text-site-muted">
                         Nenhum capítulo publicado ainda.
                     </p>
                     <ol
                         v-else
-                        class="mt-4 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/10"
+                        class="mt-4 divide-y divide-site-border overflow-hidden rounded-2xl border border-site-border"
                     >
                         <li v-for="chapter in chapters" :key="chapter.slug">
                             <Link
                                 :href="chapter.url"
-                                class="flex items-baseline justify-between gap-3 px-4 py-3 transition-colors hover:bg-yppy-rosa-65/50"
+                                class="flex items-baseline justify-between gap-3 px-4 py-3 transition-colors hover:bg-site-card"
                             >
                                 <span>{{ chapter.title }}</span>
-                                <span class="shrink-0 text-xs text-black/50">{{
-                                    formatDate(chapter.publishedAt)
-                                }}</span>
+                                <span
+                                    class="shrink-0 text-xs text-site-muted"
+                                    >{{ formatDate(chapter.publishedAt) }}</span
+                                >
                             </Link>
                         </li>
                     </ol>
@@ -266,7 +270,7 @@ const credits = Object.values(
                 >
                     <h2
                         id="onde-encontrar"
-                        class="font-mono text-2xl text-yppy-roxo"
+                        class="font-mono text-2xl text-site-link"
                     >
                         Onde encontrar
                     </h2>
@@ -276,7 +280,7 @@ const credits = Object.values(
                                 :href="link.url"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="text-yppy-roxo underline underline-offset-4 hover:text-yppy-magenta"
+                                class="text-site-link underline underline-offset-4 hover:text-yppy-magenta"
                             >
                                 {{ link.label }}
                             </a>

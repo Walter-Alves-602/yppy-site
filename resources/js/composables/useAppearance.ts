@@ -48,12 +48,25 @@ const mediaQuery = () => {
     return window.matchMedia('(prefers-color-scheme: dark)');
 };
 
-const getStoredAppearance = () => {
+const isAppearance = (value: unknown): value is Appearance =>
+    value === 'light' || value === 'dark' || value === 'system';
+
+// Preferência salva: navegador primeiro, depois o cookie (o mesmo que o servidor
+// usa para já entregar a página no tema certo). Sem isso, o JS desfazia o tema
+// escuro definido pelo servidor quando o localStorage estava vazio.
+const getStoredAppearance = (): Appearance | null => {
     if (typeof window === 'undefined') {
         return null;
     }
 
-    return localStorage.getItem('appearance') as Appearance | null;
+    const local = localStorage.getItem('appearance');
+    if (isAppearance(local)) {
+        return local;
+    }
+
+    const cookie = document.cookie.match(/(?:^|;\s*)appearance=([^;]+)/)?.[1];
+
+    return isAppearance(cookie) ? cookie : null;
 };
 
 const prefersDark = (): boolean => {
@@ -87,9 +100,7 @@ const appearance = ref<Appearance>('light');
 
 export function useAppearance(): UseAppearanceReturn {
     onMounted(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
+        const savedAppearance = getStoredAppearance();
 
         if (savedAppearance) {
             appearance.value = savedAppearance;

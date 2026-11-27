@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-11-26 23:09
+-- Gerado a partir de database/migrations em 2026-11-27 01:19
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -159,6 +159,12 @@ alter table `work_revisions` add constraint `work_revisions_reviewed_by_foreign`
 alter table `work_revisions` add index `work_revisions_work_id_status_index`(`work_id`, `status`);
 alter table `work_revisions` add index `work_revisions_status_index`(`status`);
 
+-- 2026_11_27_000002_create_contact_messages_table
+create table `contact_messages` (`id` bigint unsigned not null auto_increment primary key, `user_id` bigint unsigned null, `name` varchar(120) not null, `email` varchar(255) not null, `message` text not null, `ip_hash` char(64) null, `read_at` timestamp null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `contact_messages` add constraint `contact_messages_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete set null;
+alter table `contact_messages` add index `contact_messages_ip_hash_index`(`ip_hash`);
+alter table `contact_messages` add index `contact_messages_read_at_index`(`read_at`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -171,6 +177,7 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_11_26_000003_create_reading_tables', 1),
   ('2026_11_26_000004_create_community_tables', 1),
   ('2026_11_26_000005_create_site_tables', 1),
-  ('2026_11_27_000001_add_curation_and_multiple_roles', 1);
+  ('2026_11_27_000001_add_curation_and_multiple_roles', 1),
+  ('2026_11_27_000002_create_contact_messages_table', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

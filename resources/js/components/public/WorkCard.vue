@@ -18,9 +18,7 @@ defineProps<{ work: WorkCardData; eager?: boolean }>();
 
 <template>
     <Link :href="work.url" class="group block">
-        <div
-            class="aspect-[2/3] overflow-hidden rounded-2xl bg-yppy-rosa-65/50"
-        >
+        <div class="aspect-[2/3] overflow-hidden rounded-2xl bg-site-card">
             <img
                 v-if="work.cover"
                 :src="work.cover"
@@ -32,10 +30,10 @@ defineProps<{ work: WorkCardData; eager?: boolean }>();
                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
         </div>
-        <h3 class="mt-3 leading-snug font-bold group-hover:text-yppy-roxo">
+        <h3 class="mt-3 leading-snug font-bold group-hover:text-site-link">
             {{ work.title }}
         </h3>
-        <p class="mt-1 flex items-center gap-2 text-sm text-black/60">
+        <p class="mt-1 flex items-center gap-2 text-sm text-site-muted">
             <span>{{ work.statusLabel }}</span>
             <template v-if="work.ratingCount">
                 <span aria-hidden="true">·</span>

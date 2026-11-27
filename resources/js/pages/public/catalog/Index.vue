@@ -65,9 +65,9 @@ const clear = () => {
 <template>
     <Head title="Ler online" />
 
-    <div class="bg-yppy-rosa-65/60">
+    <div class="bg-site-band">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-            <h1 class="font-display text-4xl text-yppy-roxo sm:text-5xl">
+            <h1 class="font-display text-4xl text-site-link sm:text-5xl">
                 Ler online
             </h1>
             <p class="mt-2 max-w-2xl text-lg">
@@ -83,7 +83,7 @@ const clear = () => {
                 <label class="relative block">
                     <span class="sr-only">Buscar por título</span>
                     <Search
-                        class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-black/40"
+                        class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-site-muted"
                         aria-hidden="true"
                     />
                     <input
@@ -91,7 +91,7 @@ const clear = () => {
                         type="search"
                         placeholder="Buscar por título"
                         maxlength="100"
-                        class="w-full rounded-full border border-black/10 bg-white py-2.5 pr-4 pl-11"
+                        class="w-full rounded-full border border-site-border bg-site-bg py-2.5 pr-4 pl-11"
                     />
                 </label>
 
@@ -99,7 +99,7 @@ const clear = () => {
                     <span class="sr-only">Gênero</span>
                     <select
                         v-model="form.genero"
-                        class="w-full rounded-full border border-black/10 bg-white px-4 py-2.5"
+                        class="w-full rounded-full border border-site-border bg-site-bg px-4 py-2.5"
                     >
                         <option value="">Todos os gêneros</option>
                         <option
@@ -116,7 +116,7 @@ const clear = () => {
                     <span class="sr-only">Situação</span>
                     <select
                         v-model="form.status"
-                        class="w-full rounded-full border border-black/10 bg-white px-4 py-2.5"
+                        class="w-full rounded-full border border-site-border bg-site-bg px-4 py-2.5"
                     >
                         <option value="">Qualquer situação</option>
                         <option
@@ -133,7 +133,7 @@ const clear = () => {
                     <span class="sr-only">Ordenar por</span>
                     <select
                         v-model="form.ordem"
-                        class="w-full rounded-full border border-black/10 bg-white px-4 py-2.5"
+                        class="w-full rounded-full border border-site-border bg-site-bg px-4 py-2.5"
                     >
                         <option
                             v-for="s in sorts"
@@ -149,7 +149,7 @@ const clear = () => {
     </div>
 
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-live="polite">
-        <p class="text-sm text-black/60">
+        <p class="text-sm text-site-muted">
             {{ pagination.total }}
             {{
                 pagination.total === 1 ? 'obra encontrada' : 'obras encontradas'
@@ -157,7 +157,7 @@ const clear = () => {
             <button
                 v-if="hasFilters"
                 type="button"
-                class="ml-2 text-yppy-roxo underline underline-offset-4"
+                class="ml-2 text-site-link underline underline-offset-4"
                 @click="clear"
             >
                 Limpar filtros
@@ -166,7 +166,7 @@ const clear = () => {
 
         <div
             v-if="!works.length"
-            class="mt-10 rounded-3xl bg-yppy-rosa-65/40 p-10 text-center"
+            class="mt-10 rounded-3xl bg-site-card p-10 text-center"
         >
             <p class="text-lg">Nenhuma obra encontrada com esses filtros.</p>
         </div>
@@ -189,17 +189,17 @@ const clear = () => {
                 v-if="pagination.previousUrl"
                 :href="pagination.previousUrl"
                 preserve-scroll
-                class="rounded-full border-2 border-yppy-roxo px-5 py-2 font-bold text-yppy-roxo hover:bg-yppy-roxo hover:text-white"
+                class="rounded-full border-2 border-site-link px-5 py-2 font-bold text-site-link hover:bg-yppy-roxo hover:text-white"
             >
                 ← Anterior
             </Link>
-            <span class="text-sm text-black/60">
+            <span class="text-sm text-site-muted">
                 Página {{ pagination.currentPage }} de {{ pagination.lastPage }}
             </span>
             <Link
                 v-if="pagination.nextUrl"
                 :href="pagination.nextUrl"
-                class="rounded-full border-2 border-yppy-roxo px-5 py-2 font-bold text-yppy-roxo hover:bg-yppy-roxo hover:text-white"
+                class="rounded-full border-2 border-site-link px-5 py-2 font-bold text-site-link hover:bg-yppy-roxo hover:text-white"
             >
                 Próxima →
             </Link>

@@ -62,7 +62,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <ReviewBanner v-if="!chapter.isPublished" :status="chapter.reviewStatus" />
 
     <div
-        class="sticky top-0 z-20 border-b border-black/5 bg-white/95 backdrop-blur"
+        class="sticky top-0 z-20 border-b border-site-border bg-site-bg/95 backdrop-blur"
     >
         <nav
             class="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3"
@@ -70,7 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         >
             <Link
                 :href="work.url"
-                class="min-w-0 flex-1 truncate font-bold hover:text-yppy-roxo"
+                class="min-w-0 flex-1 truncate font-bold hover:text-site-link"
             >
                 {{ work.title }}
             </Link>
@@ -80,7 +80,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             >
             <select
                 id="seletor-capitulo"
-                class="max-w-48 rounded-full border border-black/15 bg-white px-3 py-1.5 text-sm"
+                class="max-w-48 rounded-full border border-site-border bg-site-bg px-3 py-1.5 text-sm"
                 @change="goTo(($event.target as HTMLSelectElement).value)"
             >
                 <option
@@ -97,7 +97,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 <Link
                     v-if="previous"
                     :href="previous.url"
-                    class="rounded-full border border-black/15 p-2 hover:border-yppy-roxo hover:text-yppy-roxo"
+                    class="rounded-full border border-site-border p-2 hover:border-site-link hover:text-site-link"
                     :aria-label="`Capítulo anterior: ${previous.title}`"
                 >
                     <ChevronLeft class="size-5" />
@@ -105,7 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 <Link
                     v-if="next"
                     :href="next.url"
-                    class="rounded-full border border-black/15 p-2 hover:border-yppy-roxo hover:text-yppy-roxo"
+                    class="rounded-full border border-site-border p-2 hover:border-site-link hover:text-site-link"
                     :aria-label="`Próximo capítulo: ${next.title}`"
                 >
                     <ChevronRight class="size-5" />
@@ -115,13 +115,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     </div>
 
     <h1
-        class="mx-auto max-w-4xl px-4 pt-6 pb-4 text-center font-mono text-2xl text-yppy-roxo"
+        class="mx-auto max-w-4xl px-4 pt-6 pb-4 text-center font-mono text-2xl text-site-link"
     >
         {{ chapter.title }}
     </h1>
 
     <div v-if="!accepted" class="mx-auto max-w-xl px-4 py-12 text-center">
-        <div class="rounded-3xl bg-yppy-rosa-65/60 p-8">
+        <div class="rounded-3xl bg-site-band p-8">
             <TriangleAlert
                 class="mx-auto size-10 text-yppy-laranja"
                 aria-hidden="true"
@@ -130,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             <p class="mt-3 whitespace-pre-line">{{ chapter.warning }}</p>
             <button
                 type="button"
-                class="mt-6 rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-black"
+                class="mt-6 rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-site-fg hover:text-site-bg"
                 @click="accepted = true"
             >
                 Entendi, quero ler
@@ -139,7 +139,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     </div>
 
     <div v-else class="mx-auto max-w-4xl">
-        <p v-if="!pages.length" class="px-4 py-12 text-center text-black/60">
+        <p v-if="!pages.length" class="px-4 py-12 text-center text-site-muted">
             Este capítulo ainda não tem páginas.
         </p>
         <template v-for="(page, index) in pages" :key="page.position">
@@ -156,7 +156,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             />
             <div
                 v-else
-                class="flex aspect-[2/3] items-center justify-center bg-black/5 text-black/50"
+                class="flex aspect-[2/3] items-center justify-center bg-site-card text-site-muted"
             >
                 Página {{ page.position }} indisponível
             </div>
@@ -170,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         <Link
             v-if="previous"
             :href="previous.url"
-            class="rounded-full border-2 border-yppy-roxo px-5 py-3 font-bold text-yppy-roxo hover:bg-yppy-roxo hover:text-white"
+            class="rounded-full border-2 border-site-link px-5 py-3 font-bold text-site-link hover:bg-yppy-roxo hover:text-white"
         >
             ← {{ previous.title }}
         </Link>
@@ -178,14 +178,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         <Link
             v-if="next"
             :href="next.url"
-            class="rounded-full bg-yppy-roxo px-5 py-3 font-bold text-white hover:bg-black"
+            class="rounded-full bg-yppy-roxo px-5 py-3 font-bold text-white hover:bg-site-fg hover:text-site-bg"
         >
             {{ next.title }} →
         </Link>
         <Link
             v-else
             :href="work.url"
-            class="rounded-full bg-yppy-roxo px-5 py-3 font-bold text-white hover:bg-black"
+            class="rounded-full bg-yppy-roxo px-5 py-3 font-bold text-white hover:bg-site-fg hover:text-site-bg"
         >
             Voltar para a obra
         </Link>
