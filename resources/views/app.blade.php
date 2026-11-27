@@ -37,7 +37,33 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Yppy Productions') }}</title>
+            @isset($seo)
+                {{-- SEO e prévia de compartilhamento no HTML do servidor (ver App\Support\Seo) --}}
+                <title>{{ $seo->fullTitle() }}</title>
+                @if ($seo->description)
+                    <meta name="description" content="{{ $seo->description }}">
+                @endif
+                @unless ($seo->index)
+                    <meta name="robots" content="noindex">
+                @endunless
+                <link rel="canonical" href="{{ $seo->canonical() }}">
+                <meta property="og:site_name" content="{{ config('app.name') }}">
+                <meta property="og:locale" content="pt_BR">
+                <meta property="og:type" content="{{ $seo->type }}">
+                <meta property="og:title" content="{{ $seo->title }}">
+                <meta property="og:url" content="{{ $seo->canonical() }}">
+                @if ($seo->description)
+                    <meta property="og:description" content="{{ $seo->description }}">
+                @endif
+                @if ($seo->image)
+                    <meta property="og:image" content="{{ $seo->image }}">
+                    <meta name="twitter:card" content="summary_large_image">
+                @else
+                    <meta name="twitter:card" content="summary">
+                @endif
+            @else
+                <title>{{ config('app.name', 'Yppy Productions') }}</title>
+            @endisset
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

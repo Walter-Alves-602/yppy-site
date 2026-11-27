@@ -117,7 +117,8 @@
     --color-yppy-rosa-65: #ffbdef;
 
     /* Títulos de destaque | subtítulos e divisões | texto corrido */
-    --font-display: 'Super Wonder', 'Louis George Cafe', ui-sans-serif, sans-serif;
+    --font-display:
+        'Super Wonder', 'Louis George Cafe', ui-sans-serif, sans-serif;
     --font-mono:
         'Simply Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

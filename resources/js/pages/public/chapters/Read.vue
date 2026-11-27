@@ -1,0 +1,197 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import CommentList from '@/components/public/CommentList.vue';
+import type { PublicComment } from '@/components/public/CommentList.vue';
+import ReviewBanner from '@/components/public/ReviewBanner.vue';
+
+type ChapterLink = { title: string; url: string };
+
+const props = defineProps<{
+    work: { slug: string; title: string; url: string };
+    chapter: {
+        slug: string;
+        title: string;
+        warning: string | null;
+        isPublished: boolean;
+        reviewStatus: string;
+    };
+    pages: {
+        position: number;
+        url: string | null;
+        width: number | null;
+        height: number | null;
+    }[];
+    chapters: { title: string; url: string; current: boolean }[];
+    previous: ChapterLink | null;
+    next: ChapterLink | null;
+    comments: PublicComment[];
+}>();
+
+// Capítulo com aviso de conteúdo: o leitor confirma antes de ver as páginas.
+const accepted = ref(!props.chapter.warning);
+
+const goTo = (url: string) => router.visit(url);
+
+// Setas do teclado trocam de capítulo (exceto digitando em campos).
+const onKey = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null;
+    if (
+        target?.closest('input, textarea, select, [contenteditable]') ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+    ) {
+        return;
+    }
+    if (event.key === 'ArrowLeft' && props.previous) {
+        goTo(props.previous.url);
+    } else if (event.key === 'ArrowRight' && props.next) {
+        goTo(props.next.url);
+    }
+};
+
+onMounted(() => window.addEventListener('keydown', onKey));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+</script>
+
+<template>
+    <Head :title="`${chapter.title} - ${work.title}`" />
+
+    <ReviewBanner v-if="!chapter.isPublished" :status="chapter.reviewStatus" />
+
+    <div
+        class="sticky top-0 z-20 border-b border-black/5 bg-white/95 backdrop-blur"
+    >
+        <nav
+            class="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3"
+            aria-label="Navegação do capítulo"
+        >
+            <Link
+                :href="work.url"
+                class="min-w-0 flex-1 truncate font-bold hover:text-yppy-roxo"
+            >
+                {{ work.title }}
+            </Link>
+
+            <label class="sr-only" for="seletor-capitulo"
+                >Escolher capítulo</label
+            >
+            <select
+                id="seletor-capitulo"
+                class="max-w-48 rounded-full border border-black/15 bg-white px-3 py-1.5 text-sm"
+                @change="goTo(($event.target as HTMLSelectElement).value)"
+            >
+                <option
+                    v-for="c in chapters"
+                    :key="c.url"
+                    :value="c.url"
+                    :selected="c.current"
+                >
+                    {{ c.title }}
+                </option>
+            </select>
+
+            <div class="flex gap-2">
+                <Link
+                    v-if="previous"
+                    :href="previous.url"
+                    class="rounded-full border border-black/15 p-2 hover:border-yppy-roxo hover:text-yppy-roxo"
+                    :aria-label="`Capítulo anterior: ${previous.title}`"
+                >
+                    <ChevronLeft class="size-5" />
+                </Link>
+                <Link
+                    v-if="next"
+                    :href="next.url"
+                    class="rounded-full border border-black/15 p-2 hover:border-yppy-roxo hover:text-yppy-roxo"
+                    :aria-label="`Próximo capítulo: ${next.title}`"
+                >
+                    <ChevronRight class="size-5" />
+                </Link>
+            </div>
+        </nav>
+    </div>
+
+    <h1
+        class="mx-auto max-w-4xl px-4 pt-6 pb-4 text-center font-mono text-2xl text-yppy-roxo"
+    >
+        {{ chapter.title }}
+    </h1>
+
+    <div v-if="!accepted" class="mx-auto max-w-xl px-4 py-12 text-center">
+        <div class="rounded-3xl bg-yppy-rosa-65/60 p-8">
+            <TriangleAlert
+                class="mx-auto size-10 text-yppy-laranja"
+                aria-hidden="true"
+            />
+            <h2 class="mt-3 font-mono text-xl">Aviso de conteúdo</h2>
+            <p class="mt-3 whitespace-pre-line">{{ chapter.warning }}</p>
+            <button
+                type="button"
+                class="mt-6 rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-black"
+                @click="accepted = true"
+            >
+                Entendi, quero ler
+            </button>
+        </div>
+    </div>
+
+    <div v-else class="mx-auto max-w-4xl">
+        <p v-if="!pages.length" class="px-4 py-12 text-center text-black/60">
+            Este capítulo ainda não tem páginas.
+        </p>
+        <template v-for="(page, index) in pages" :key="page.position">
+            <img
+                v-if="page.url"
+                :src="page.url"
+                :alt="`Página ${page.position}`"
+                :width="page.width ?? undefined"
+                :height="page.height ?? undefined"
+                :loading="index < 2 ? 'eager' : 'lazy'"
+                :fetchpriority="index === 0 ? 'high' : undefined"
+                decoding="async"
+                class="block h-auto w-full"
+            />
+            <div
+                v-else
+                class="flex aspect-[2/3] items-center justify-center bg-black/5 text-black/50"
+            >
+                Página {{ page.position }} indisponível
+            </div>
+        </template>
+    </div>
+
+    <nav
+        class="mx-auto mt-10 flex max-w-4xl flex-wrap justify-between gap-3 px-4"
+        aria-label="Próximo capítulo"
+    >
+        <Link
+            v-if="previous"
+            :href="previous.url"
+            class="rounded-full border-2 border-yppy-roxo px-5 py-3 font-bold text-yppy-roxo hover:bg-yppy-roxo hover:text-white"
+        >
+            ← {{ previous.title }}
+        </Link>
+        <span v-else />
+        <Link
+            v-if="next"
+            :href="next.url"
+            class="rounded-full bg-yppy-roxo px-5 py-3 font-bold text-white hover:bg-black"
+        >
+            {{ next.title }} →
+        </Link>
+        <Link
+            v-else
+            :href="work.url"
+            class="rounded-full bg-yppy-roxo px-5 py-3 font-bold text-white hover:bg-black"
+        >
+            Voltar para a obra
+        </Link>
+    </nav>
+
+    <div class="mx-auto mt-14 max-w-4xl px-4">
+        <CommentList :comments="comments" />
+    </div>
+</template>

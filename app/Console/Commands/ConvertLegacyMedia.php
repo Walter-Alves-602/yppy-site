@@ -21,7 +21,8 @@ class ConvertLegacyMedia extends Command
     protected $signature = 'legacy:convert-media
         {--source=.oldsite/uploads/wp-content/uploads : Pasta com a cópia de wp-content/uploads}
         {--only= : covers, pages ou creators}
-        {--limit=0 : Processa no máximo N imagens (para testar)}';
+        {--limit=0 : Processa no máximo N imagens (para testar)}
+        {--force : Converte de novo mesmo se o WebP já existir no disco}';
 
     protected $description = 'Converte as imagens do WordPress para WebP e atualiza os caminhos no banco';
 
@@ -34,6 +35,8 @@ class ConvertLegacyMedia extends Command
     public const PHOTO_WIDTH = 800;
 
     private int $processed = 0;
+
+    private int $reused = 0;
 
     /** @var list<string> */
     private array $missing = [];
@@ -77,8 +80,9 @@ class ConvertLegacyMedia extends Command
 
         $this->newLine();
         $this->info(sprintf(
-            'Convertidas: %d | antes: %.1f MB | depois: %.1f MB | economia: %d%%',
+            'Convertidas: %d (reaproveitadas do disco: %d) | antes: %.1f MB | depois: %.1f MB | economia: %d%%',
             $this->processed,
+            $this->reused,
             $this->bytesBefore / 1e6,
             $this->bytesAfter / 1e6,
             $this->bytesBefore ? round(100 - 100 * $this->bytesAfter / $this->bytesBefore) : 0,
@@ -108,9 +112,9 @@ class ConvertLegacyMedia extends Command
             if (! $file) {
                 continue;
             }
-            $result = $optimizer->store($file, "works/{$work->id}/cover", self::COVER_WIDTH, self::COVER_VARIANTS);
+            $result = $this->store($optimizer, $file, "works/{$work->id}/cover", self::COVER_WIDTH, self::COVER_VARIANTS);
             DB::table('works')->where('id', $work->id)->update(['cover_path' => $result['path']]);
-            $this->track($file, $result['size'] + collect($result['variants'])->sum(fn ($p) => Storage::disk('public')->size($p)));
+            $this->track($file, $result['size']);
         }
     }
 
@@ -127,7 +131,7 @@ class ConvertLegacyMedia extends Command
             if (! $file) {
                 continue;
             }
-            $result = $optimizer->store($file, "creators/{$creator->id}/photo", self::PHOTO_WIDTH, [200]);
+            $result = $this->store($optimizer, $file, "creators/{$creator->id}/photo", self::PHOTO_WIDTH, [200]);
             DB::table('creators')->where('id', $creator->id)->update(['photo_path' => $result['path']]);
             $this->track($file, $result['size']);
         }
@@ -145,7 +149,8 @@ class ConvertLegacyMedia extends Command
         $this->line("Páginas pendentes: {$total}");
         $bar = $this->output->createProgressBar($limit ? min($limit, $total) : $total);
 
-        $query->chunkById(100, function ($pages) use ($optimizer, $source, $limit, $bar) {
+        // Cada lote numa transação: no SQLite, gravar linha a linha é muito lento.
+        $query->chunkById(100, fn ($pages) => DB::transaction(function () use ($pages, $optimizer, $source, $limit, $bar) {
             foreach ($pages as $page) {
                 if ($this->limitReached($limit)) {
                     return false;
@@ -158,7 +163,7 @@ class ConvertLegacyMedia extends Command
                 }
                 $base = sprintf('works/%d/chapters/%d/%03d', $page->work_id, $page->chapter_id, $page->position);
                 try {
-                    $result = $optimizer->store($file, $base, self::PAGE_WIDTH);
+                    $result = $this->store($optimizer, $file, $base, self::PAGE_WIDTH);
                 } catch (\Throwable $e) {
                     $this->failed[$page->path] = $e->getMessage();
                     $bar->advance();
@@ -175,9 +180,37 @@ class ConvertLegacyMedia extends Command
                 $this->track($file, $result['size']);
                 $bar->advance();
             }
-        }, 'chapter_pages.id', 'id');
+        }), 'chapter_pages.id', 'id');
 
         $bar->finish();
+    }
+
+    /**
+     * Converte, ou reaproveita o WebP que já existe para esse caminho (ex.: o banco
+     * foi reimportado, ou a conversão anterior foi interrompida). --force reconverte.
+     *
+     * @param  list<int>  $variants
+     * @return array{path: string, width: int, height: int, size: int}
+     */
+    private function store(ImageOptimizer $optimizer, string $file, string $base, int $maxWidth, array $variants = []): array
+    {
+        $disk = Storage::disk('public');
+
+        if (! $this->option('force')) {
+            $pattern = '/^'.preg_quote(basename($base), '/').'-[0-9a-f]{10}\.webp$/';
+            $existing = collect($disk->files(dirname($base)))
+                ->filter(fn (string $f) => preg_match($pattern, basename($f)))
+                ->values();
+
+            if ($existing->count() === 1) {
+                [$width, $height] = getimagesize($disk->path($existing[0]));
+                $this->reused++;
+
+                return ['path' => $existing[0], 'width' => $width, 'height' => $height, 'size' => $disk->size($existing[0])];
+            }
+        }
+
+        return $optimizer->store($file, $base, $maxWidth, $variants);
     }
 
     private function sourceFile(string $source, string $legacyPath): ?string

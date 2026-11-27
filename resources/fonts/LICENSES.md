@@ -3,11 +3,11 @@
 Arquivos usados **sem modificação** (sem subset ou conversão), conforme o Manual de Marca da Yppy Productions.
 Os comprovantes originais das licenças estão guardados pela equipe da Yppy fora do repositório.
 
-| Fonte | Arquivos | Autor | Licença | Uso no site |
-|---|---|---|---|---|
-| Super Wonder | `super-wonder.ttf` | não informado no arquivo | Uso livre (comprovante guardado pela equipe da Yppy) | Títulos de destaque (`font-display`) |
-| Louis George Café | `louis-george-cafe*.ttf` (light, regular, bold e itálicos) | Yining Chen | "100% FREE for both personal and business usages" — ver `louis-george-cafe-LICENSE.txt` | Texto corrido (`font-sans`) |
-| Simply Mono | `simply-mono-*.ttf` (book, bold e oblíquas) | Wojciech Kalinowski "wmk69" | SIL Open Font License 1.1 — ver `simply-mono-OFL.txt` | Subtítulos e divisões (`font-mono`) |
+| Fonte             | Arquivos                                                   | Autor                       | Licença                                                                                 | Uso no site                          |
+| ----------------- | ---------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ |
+| Super Wonder      | `super-wonder.ttf`                                         | não informado no arquivo    | Uso livre (comprovante guardado pela equipe da Yppy)                                    | Títulos de destaque (`font-display`) |
+| Louis George Café | `louis-george-cafe*.ttf` (light, regular, bold e itálicos) | Yining Chen                 | "100% FREE for both personal and business usages" — ver `louis-george-cafe-LICENSE.txt` | Texto corrido (`font-sans`)          |
+| Simply Mono       | `simply-mono-*.ttf` (book, bold e oblíquas)                | Wojciech Kalinowski "wmk69" | SIL Open Font License 1.1 — ver `simply-mono-OFL.txt`                                   | Subtítulos e divisões (`font-mono`)  |
 
 ## Observações
 

@@ -2,7 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Chapter;
+use App\Models\User;
+use App\Models\Work;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +37,16 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Nomes curtos gravados em comments.commentable_type (os mesmos da importação).
+        Relation::enforceMorphMap([
+            'work' => Work::class,
+            'chapter' => Chapter::class,
+            'user' => User::class,
+        ]);
+
+        // Em desenvolvimento, acusa consultas N+1 e atributos inexistentes.
+        Model::shouldBeStrict(! app()->isProduction());
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

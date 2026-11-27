@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\WorkStatus;
+use App\Models\Concerns\HasCuration;
+use App\Support\Media\MediaUrl;
+use Database\Factories\WorkFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * Obra (quadrinho). Aparece no site só depois de aprovada pela curadoria.
+ *
+ * @property int $id
+ * @property string $slug
+ * @property string $title
+ * @property WorkStatus $status
+ * @property ?string $cover_path
+ */
+#[Fillable([
+    'slug', 'title', 'alternative_title', 'synopsis', 'cover_path', 'banner_path', 'status',
+    'age_rating', 'is_adult', 'release_year', 'seo_title', 'seo_description',
+])]
+class Work extends Model
+{
+    /** @use HasFactory<WorkFactory> */
+    use HasCuration, HasFactory, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'status' => WorkStatus::class,
+            'is_adult' => 'boolean',
+            'is_featured' => 'boolean',
+            'release_year' => 'integer',
+            'views_count' => 'integer',
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
+            'last_chapter_at' => 'datetime',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * @return HasMany<Chapter, $this>
+     */
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(Chapter::class)->orderBy('position');
+    }
+
+    /**
+     * @return BelongsToMany<Creator, $this>
+     */
+    public function creators(): BelongsToMany
+    {
+        return $this->belongsToMany(Creator::class)
+            ->withPivot('role', 'position')
+            ->orderByPivot('position');
+    }
+
+    /**
+     * @return BelongsToMany<Genre, $this>
+     */
+    public function genres(): BelongsToMany
+    {
+        return $this->belongsToMany(Genre::class)->orderBy('name');
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<WorkLink, $this>
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(WorkLink::class)->orderBy('position');
+    }
+
+    /**
+     * @return MorphMany<Comment, $this>
+     */
+    public function comments(): MorphMany
+    {
+        return $this->morphMany(Comment::class, 'commentable');
+    }
+
+    /**
+     * @return HasMany<Rating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
+    }
+
+    /**
+     * @return HasMany<WorkRevision, $this>
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(WorkRevision::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Quem pode editar como autor: quem criou ou quem está vinculado a um produtor da obra.
+     */
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->created_by === $user->id
+            || $this->creators()->where('creators.user_id', $user->id)->exists();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeOwnedBy(Builder $query, User $user): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where('created_by', $user->id)
+            ->orWhereHas('creators', fn (Builder $c) => $c->where('creators.user_id', $user->id)));
+    }
+
+    public function coverUrl(?int $width = null): ?string
+    {
+        return $width ? MediaUrl::variant($this->cover_path, $width) : MediaUrl::for($this->cover_path);
+    }
+
+    public function seoTitle(): string
+    {
+        return $this->seo_title ?: $this->title;
+    }
+
+    public function seoDescription(): ?string
+    {
+        $text = $this->seo_description ?: $this->synopsis;
+
+        return $text ? str($text)->squish()->limit(160)->toString() : null;
+    }
+}

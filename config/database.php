@@ -84,6 +84,21 @@ return [
             ]) : [],
         ],
 
+        // Banco de produção (Hostinger), usado só pelo comando dev:pull-database
+        // para trazer dados reais ao ambiente local. Sem REMOTE_DB_* configurado, não é usado.
+        'remote' => [
+            'driver' => 'mariadb',
+            'host' => env('REMOTE_DB_HOST'),
+            'port' => env('REMOTE_DB_PORT', '3306'),
+            'database' => env('REMOTE_DB_DATABASE'),
+            'username' => env('REMOTE_DB_USERNAME'),
+            'password' => env('REMOTE_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
