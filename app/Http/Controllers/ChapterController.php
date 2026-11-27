@@ -35,6 +35,14 @@ class ChapterController extends Controller
         $index = $chapters->search(fn (Chapter $c) => $c->id === $chapter->id);
         $link = fn (?Chapter $c) => $c ? ['title' => $c->displayTitle(), 'url' => route('chapters.show', [$work, $c])] : null;
 
+        // Leituras: conta uma vez por capítulo por sessão (recarregar não infla), só do conteúdo publicado.
+        $viewedKey = "viewed_chapters.{$chapter->id}";
+        if ($chapter->isPublished() && ! $request->session()->has($viewedKey)) {
+            $request->session()->put($viewedKey, true);
+            $chapter->increment('views_count');
+            $work->increment('views_count');
+        }
+
         if ($user = $request->user()) {
             $user->readingProgress()->updateOrCreate(
                 ['work_id' => $work->id],

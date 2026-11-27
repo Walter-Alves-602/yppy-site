@@ -21,8 +21,12 @@ const nav = [
     { label: 'Contato', href: '/contato' },
 ];
 
-const isCurrent = (href: string) =>
-    page.url === href || page.url.startsWith(`${href}/`);
+// Ignora a query string: /leronline?genero=romance continua sendo "Ler online".
+const isCurrent = (href: string) => {
+    const path = page.url.split('?')[0];
+
+    return path === href || path.startsWith(`${href}/`);
+};
 </script>
 
 <template>
