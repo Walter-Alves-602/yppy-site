@@ -146,6 +146,19 @@ class Work extends Model
             ->orWhereHas('creators', fn (Builder $c) => $c->where('creators.user_id', $user->id)));
     }
 
+    /**
+     * Recalcula média e total de votos (votos antigos por IP + votos de leitores).
+     */
+    public function refreshRating(): void
+    {
+        $stats = $this->ratings()->selectRaw('count(*) as total, avg(score) as average')->first();
+
+        $this->forceFill([
+            'rating_count' => (int) $stats->total,
+            'rating_avg' => round((float) $stats->average, 2),
+        ])->saveQuietly();
+    }
+
     public function coverUrl(?int $width = null): ?string
     {
         return $width ? MediaUrl::variant($this->cover_path, $width) : MediaUrl::for($this->cover_path);

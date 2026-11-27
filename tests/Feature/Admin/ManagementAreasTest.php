@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\Role;
+use App\Models\Chapter;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\Creator;
@@ -11,6 +12,7 @@ use App\Models\Page;
 use App\Models\User;
 use App\Models\Work;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class ManagementAreasTest extends TestCase
@@ -31,7 +33,7 @@ class ManagementAreasTest extends TestCase
     {
         $admin = $this->userWith(Role::Admin, Role::Curator);
         $work = Work::factory()->published()->create();
-        $chapter = \App\Models\Chapter::factory()->for($work)->create();
+        $chapter = Chapter::factory()->for($work)->create();
         $creator = Creator::factory()->create();
         $page = Page::create(['slug' => 'sobre', 'title' => 'Sobre', 'body' => '<p>Oi</p>']);
         $comment = new Comment(['body' => 'Legal']);
@@ -62,7 +64,7 @@ class ManagementAreasTest extends TestCase
         foreach ($screens as $url => $component) {
             $this->actingAs($admin)->get($url)
                 ->assertOk()
-                ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component($component));
+                ->assertInertia(fn (AssertableInertia $p) => $p->component($component));
         }
     }
 

@@ -79,6 +79,11 @@ class ChapterController extends Controller
             'previous' => $link($chapters->get($index - 1)),
             'next' => $link($chapters->get($index + 1)),
             'comments' => CommentResource::collection($chapter->comments)->resolve($request),
+            'interaction' => [
+                'canInteract' => $chapter->isPublished() && $work->isPublished() && $request->user()?->hasVerifiedEmail(),
+                'isGuest' => $request->user() === null,
+                'commentUrl' => route('chapters.comments.store', [$work, $chapter]),
+            ],
         ])->withViewData(['seo' => new Seo(
             title: "{$chapter->displayTitle()} - {$work->title}",
             description: $work->seoDescription(),

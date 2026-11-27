@@ -20,6 +20,8 @@ class CommentResource extends JsonResource
             'author' => $this->authorName(),
             'body' => $this->body,
             'createdAt' => $this->created_at?->toIso8601String(),
+            // Autor do comentário pode apagá-lo (nunca expõe e-mail nem IP).
+            'mine' => $this->user_id !== null && $this->user_id === $request->user()?->id,
             // resolve(): lista simples (sem a chave "data" que coleções de resource adicionam)
             'replies' => $this->relationLoaded('replies')
                 ? CommentResource::collection($this->replies)->resolve($request)

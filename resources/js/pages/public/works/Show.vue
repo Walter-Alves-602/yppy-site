@@ -2,7 +2,11 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { BookOpen, Eye, Star } from '@lucide/vue';
 import CommentList from '@/components/public/CommentList.vue';
-import type { PublicComment } from '@/components/public/CommentList.vue';
+import type {
+    CommentInteraction,
+    PublicComment,
+} from '@/components/public/CommentList.vue';
+import RatingInput from '@/components/public/RatingInput.vue';
 import ReviewBanner from '@/components/public/ReviewBanner.vue';
 
 type Props = {
@@ -43,6 +47,10 @@ type Props = {
     firstChapterUrl: string | null;
     continueReading: { title: string; url: string } | null;
     comments: PublicComment[];
+    interaction: CommentInteraction & {
+        rateUrl: string;
+        myRating: number | null;
+    };
 };
 
 const props = defineProps<Props>();
@@ -193,6 +201,13 @@ const credits = Object.values(
                         </div>
                     </dl>
 
+                    <RatingInput
+                        v-if="interaction.canInteract"
+                        class="mt-4"
+                        :rate-url="interaction.rateUrl"
+                        :current="interaction.myRating"
+                    />
+
                     <div class="mt-7 flex flex-wrap gap-3">
                         <Link
                             v-if="continueReading"
@@ -231,7 +246,7 @@ const credits = Object.values(
                     </p>
                 </section>
 
-                <CommentList :comments="comments" />
+                <CommentList :comments="comments" :interaction="interaction" />
             </div>
 
             <aside class="space-y-10">

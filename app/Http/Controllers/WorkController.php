@@ -78,6 +78,14 @@ class WorkController extends Controller
                 'url' => $chapterUrl($progress->chapter),
             ] : null,
             'comments' => CommentResource::collection($work->comments)->resolve($request),
+            'interaction' => [
+                // Comentar e dar nota: só leitor logado com e-mail confirmado, em obra publicada.
+                'canInteract' => $work->isPublished() && $user?->hasVerifiedEmail(),
+                'isGuest' => $user === null,
+                'commentUrl' => route('works.comments.store', $work),
+                'rateUrl' => route('works.rate', $work),
+                'myRating' => $user ? $work->ratings()->where('user_id', $user->id)->value('score') : null,
+            ],
         ])->withViewData(['seo' => new Seo(
             title: $work->seoTitle(),
             description: $work->seoDescription(),

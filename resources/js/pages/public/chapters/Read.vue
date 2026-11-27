@@ -3,7 +3,10 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import CommentList from '@/components/public/CommentList.vue';
-import type { PublicComment } from '@/components/public/CommentList.vue';
+import type {
+    CommentInteraction,
+    PublicComment,
+} from '@/components/public/CommentList.vue';
 import ReviewBanner from '@/components/public/ReviewBanner.vue';
 
 type ChapterLink = { title: string; url: string };
@@ -27,6 +30,7 @@ const props = defineProps<{
     previous: ChapterLink | null;
     next: ChapterLink | null;
     comments: PublicComment[];
+    interaction: CommentInteraction;
 }>();
 
 // Capítulo com aviso de conteúdo: o leitor confirma antes de ver as páginas.
@@ -192,6 +196,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     </nav>
 
     <div class="mx-auto mt-14 max-w-4xl px-4">
-        <CommentList :comments="comments" />
+        <CommentList :comments="comments" :interaction="interaction" />
     </div>
 </template>

@@ -16,6 +16,7 @@ use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\ReaderInteractionController;
 use App\Http\Controllers\WorkController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,14 @@ Route::get('/leronline/{work:slug}', [WorkController::class, 'show'])->name('wor
 Route::get('/leronline/{work:slug}/{chapter:slug}', [ChapterController::class, 'show'])
     ->scopeBindings()
     ->name('chapters.show');
+
+// Leitores logados com e-mail confirmado: comentar e dar nota.
+Route::middleware(['auth', 'verified', 'throttle:10,1'])->controller(ReaderInteractionController::class)->group(function () {
+    Route::post('/leronline/{work:slug}/comentarios', 'commentOnWork')->name('works.comments.store');
+    Route::post('/leronline/{work:slug}/{chapter:slug}/comentarios', 'commentOnChapter')->scopeBindings()->name('chapters.comments.store');
+    Route::delete('/comentarios/{comment}', 'destroyComment')->name('comments.destroy');
+    Route::post('/leronline/{work:slug}/nota', 'rate')->name('works.rate');
+});
 
 Route::get('/contato', [ContactController::class, 'show'])->name('contact');
 Route::post('/contato', [ContactController::class, 'store'])

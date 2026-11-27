@@ -1,13 +1,39 @@
 <script setup lang="ts">
+import { Form, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import InputError from '@/components/InputError.vue';
+import { login } from '@/routes';
+
 export type PublicComment = {
     id: number;
     author: string;
     body: string;
     createdAt: string | null;
+    mine?: boolean;
     replies?: PublicComment[];
 };
 
-defineProps<{ comments: PublicComment[] }>();
+export type CommentInteraction = {
+    canInteract: boolean;
+    isGuest: boolean;
+    commentUrl: string;
+};
+
+const props = defineProps<{
+    comments: PublicComment[];
+    interaction?: CommentInteraction;
+}>();
+
+const page = usePage();
+const replyingTo = ref<number | null>(null);
+
+// Resultado do último envio (vem do servidor via flash).
+const feedback = computed(
+    () => page.flash?.commented as 'approved' | 'pending' | undefined,
+);
+const total = computed(() =>
+    props.comments.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0),
+);
 
 const formatDate = (iso: string | null) =>
     iso
@@ -15,18 +41,85 @@ const formatDate = (iso: string | null) =>
               new Date(iso),
           )
         : '';
+
+const remove = (comment: PublicComment) => {
+    if (confirm('Apagar o seu comentário?')) {
+        router.delete(`/comentarios/${comment.id}`, { preserveScroll: true });
+    }
+};
 </script>
 
 <template>
     <section aria-labelledby="comentarios">
-        <h2 id="comentarios" class="font-mono text-2xl text-site-link">
+        <h2 id="comentarios" class="font-mono text-2xl text-site-heading">
             Comentários
-            <span class="text-base text-site-muted"
-                >({{ comments.length }})</span
-            >
+            <span class="text-base text-site-muted">({{ total }})</span>
         </h2>
 
-        <p v-if="!comments.length" class="mt-4 text-site-muted">
+        <!-- Novo comentário -->
+        <div class="mt-5">
+            <Form
+                v-if="interaction?.canInteract"
+                :action="interaction.commentUrl"
+                method="post"
+                reset-on-success
+                :options="{ preserveScroll: true }"
+                class="space-y-2"
+                #default="{ errors, processing }"
+            >
+                <label for="novo-comentario" class="sr-only">
+                    Escreva um comentário
+                </label>
+                <textarea
+                    id="novo-comentario"
+                    name="body"
+                    rows="3"
+                    required
+                    minlength="2"
+                    maxlength="2000"
+                    placeholder="O que você achou?"
+                    class="w-full rounded-2xl border border-site-border bg-site-bg px-4 py-3"
+                />
+                <InputError :message="errors.body" />
+                <button
+                    type="submit"
+                    :disabled="processing"
+                    class="rounded-full bg-yppy-roxo px-5 py-2 font-bold text-white hover:bg-site-fg hover:text-site-bg disabled:opacity-60"
+                >
+                    {{ processing ? 'Enviando...' : 'Comentar' }}
+                </button>
+            </Form>
+
+            <p
+                v-else-if="interaction?.isGuest"
+                class="rounded-2xl bg-site-card p-4"
+            >
+                <Link
+                    :href="login()"
+                    class="font-bold text-site-link underline underline-offset-4"
+                >
+                    Entre na sua conta
+                </Link>
+                para comentar e dar nota.
+            </p>
+            <p v-else-if="interaction" class="rounded-2xl bg-site-card p-4">
+                Confirme o seu e-mail para poder comentar.
+            </p>
+
+            <p
+                v-if="feedback"
+                role="status"
+                class="mt-3 rounded-2xl bg-site-card p-3 text-sm"
+            >
+                {{
+                    feedback === 'pending'
+                        ? 'Comentários com link passam pela equipe antes de aparecer. Obrigado!'
+                        : 'Comentário publicado!'
+                }}
+            </p>
+        </div>
+
+        <p v-if="!comments.length" class="mt-6 text-site-muted">
             Ainda não há comentários.
         </p>
 
@@ -44,6 +137,61 @@ const formatDate = (iso: string | null) =>
                 </p>
                 <p class="mt-2 whitespace-pre-line">{{ comment.body }}</p>
 
+                <div class="mt-2 flex gap-4 text-sm">
+                    <button
+                        v-if="interaction?.canInteract"
+                        type="button"
+                        class="text-site-link underline underline-offset-4"
+                        :aria-expanded="replyingTo === comment.id"
+                        @click="
+                            replyingTo =
+                                replyingTo === comment.id ? null : comment.id
+                        "
+                    >
+                        Responder
+                    </button>
+                    <button
+                        v-if="comment.mine"
+                        type="button"
+                        class="text-site-muted underline underline-offset-4"
+                        @click="remove(comment)"
+                    >
+                        Apagar
+                    </button>
+                </div>
+
+                <Form
+                    v-if="replyingTo === comment.id && interaction"
+                    :action="interaction.commentUrl"
+                    method="post"
+                    :options="{ preserveScroll: true }"
+                    class="mt-3 space-y-2"
+                    #default="{ errors, processing }"
+                    @success="replyingTo = null"
+                >
+                    <input type="hidden" name="parent_id" :value="comment.id" />
+                    <label :for="`resposta-${comment.id}`" class="sr-only">
+                        Responder a {{ comment.author }}
+                    </label>
+                    <textarea
+                        :id="`resposta-${comment.id}`"
+                        name="body"
+                        rows="2"
+                        required
+                        minlength="2"
+                        maxlength="2000"
+                        class="w-full rounded-2xl border border-site-border bg-site-bg px-4 py-2"
+                    />
+                    <InputError :message="errors.body ?? errors.parent_id" />
+                    <button
+                        type="submit"
+                        :disabled="processing"
+                        class="rounded-full bg-yppy-roxo px-4 py-1.5 text-sm font-bold text-white hover:bg-site-fg hover:text-site-bg disabled:opacity-60"
+                    >
+                        Responder
+                    </button>
+                </Form>
+
                 <ul
                     v-if="comment.replies?.length"
                     class="mt-4 space-y-3 border-l-2 border-yppy-rosa pl-4"
@@ -56,6 +204,14 @@ const formatDate = (iso: string | null) =>
                             >
                         </p>
                         <p class="mt-1 whitespace-pre-line">{{ reply.body }}</p>
+                        <button
+                            v-if="reply.mine"
+                            type="button"
+                            class="mt-1 text-sm text-site-muted underline underline-offset-4"
+                            @click="remove(reply)"
+                        >
+                            Apagar
+                        </button>
                     </li>
                 </ul>
             </li>
