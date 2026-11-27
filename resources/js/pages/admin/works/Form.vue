@@ -2,6 +2,7 @@
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { ExternalLink, Plus, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import ChapterController from '@/actions/App/Http/Controllers/Admin/ChapterController';
 import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
 import WorkController from '@/actions/App/Http/Controllers/Admin/WorkController';
 import ReviewStatusBadge from '@/components/admin/ReviewStatusBadge.vue';
@@ -133,6 +134,20 @@ const remove = () => {
                 Ver no site <ExternalLink class="size-4" aria-hidden="true" />
             </a>
         </div>
+
+        <Link
+            v-if="work"
+            :href="ChapterController.index(work.id)"
+            class="flex items-center justify-between rounded-2xl border p-5 transition-colors hover:border-primary"
+        >
+            <span>
+                <span class="block font-bold">Capítulos</span>
+                <span class="block text-sm text-muted-foreground">
+                    Cadastre capítulos e envie as páginas.
+                </span>
+            </span>
+            <span aria-hidden="true">→</span>
+        </Link>
 
         <!-- Situação na curadoria -->
         <section

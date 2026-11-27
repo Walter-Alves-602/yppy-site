@@ -1,9 +1,26 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, ExternalLink, LayoutGrid, ShieldCheck } from '@lucide/vue';
+import {
+    BookOpen,
+    ExternalLink,
+    FileText,
+    LayoutGrid,
+    Mail,
+    MessageSquare,
+    ShieldCheck,
+    Tags,
+    UserRound,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
+import CommentController from '@/actions/App/Http/Controllers/Admin/CommentController';
+import CreatorController from '@/actions/App/Http/Controllers/Admin/CreatorController';
 import CurationController from '@/actions/App/Http/Controllers/Admin/CurationController';
 import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
+import MessageController from '@/actions/App/Http/Controllers/Admin/MessageController';
+import PageController from '@/actions/App/Http/Controllers/Admin/PageController';
+import TaxonomyController from '@/actions/App/Http/Controllers/Admin/TaxonomyController';
+import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import WorkController from '@/actions/App/Http/Controllers/Admin/WorkController';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
@@ -45,6 +62,41 @@ const mainNavItems = computed<NavItem[]>(() => {
             href: CurationController.index(),
             icon: ShieldCheck,
             badge: Number(page.props.pendingReviews ?? 0),
+        });
+    }
+
+    if (can.value.staff) {
+        items.push(
+            {
+                title: 'Comentários',
+                href: CommentController.index(),
+                icon: MessageSquare,
+            },
+            {
+                title: 'Mensagens',
+                href: MessageController.index(),
+                icon: Mail,
+                badge: Number(page.props.unreadMessages ?? 0),
+            },
+            {
+                title: 'Produtores',
+                href: CreatorController.index(),
+                icon: UserRound,
+            },
+            {
+                title: 'Gêneros e tags',
+                href: TaxonomyController.index(),
+                icon: Tags,
+            },
+            { title: 'Páginas', href: PageController.index(), icon: FileText },
+        );
+    }
+
+    if (can.value.admin) {
+        items.push({
+            title: 'Usuários',
+            href: UserController.index(),
+            icon: Users,
         });
     }
 

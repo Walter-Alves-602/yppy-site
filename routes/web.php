@@ -1,8 +1,15 @@
 <?php
 
 use App\Enums\Role;
+use App\Http\Controllers\Admin\ChapterController as AdminChapters;
+use App\Http\Controllers\Admin\CommentController as AdminComments;
+use App\Http\Controllers\Admin\CreatorController as AdminCreators;
 use App\Http\Controllers\Admin\CurationController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
+use App\Http\Controllers\Admin\MessageController as AdminMessages;
+use App\Http\Controllers\Admin\PageController as AdminPages;
+use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomies;
+use App\Http\Controllers\Admin\UserController as AdminUsers;
 use App\Http\Controllers\Admin\WorkController as AdminWorks;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChapterController;
@@ -45,6 +52,56 @@ Route::middleware(['auth', 'verified', 'painel'])->prefix('admin')->name('admin.
     Route::put('obras/{work:id}', [AdminWorks::class, 'update'])->name('works.update');
     Route::post('obras/{work:id}/enviar', [AdminWorks::class, 'submit'])->name('works.submit');
     Route::delete('obras/{work:id}', [AdminWorks::class, 'destroy'])->name('works.destroy');
+
+    // Capítulos (autor nas próprias obras; equipe em todas). Páginas: uma por requisição.
+    Route::controller(AdminChapters::class)->group(function () {
+        Route::get('obras/{work:id}/capitulos', 'index')->name('chapters.index');
+        Route::get('obras/{work:id}/capitulos/novo', 'create')->name('chapters.create');
+        Route::post('obras/{work:id}/capitulos', 'store')->name('chapters.store');
+        Route::get('capitulos/{chapter:id}/editar', 'edit')->name('chapters.edit');
+        Route::put('capitulos/{chapter:id}', 'update')->name('chapters.update');
+        Route::post('capitulos/{chapter:id}/enviar', 'submit')->name('chapters.submit');
+        Route::delete('capitulos/{chapter:id}', 'destroy')->name('chapters.destroy');
+        Route::post('capitulos/{chapter:id}/paginas', 'storePage')->name('chapters.pages.store');
+        Route::put('capitulos/{chapter:id}/paginas/ordem', 'reorderPages')->name('chapters.pages.reorder');
+        Route::delete('paginas-de-capitulo/{page}', 'destroyPage')->name('chapters.pages.destroy');
+    });
+
+    // Só a equipe (admin, curador, editor).
+    Route::middleware('can:staff')->group(function () {
+        Route::get('comentarios', [AdminComments::class, 'index'])->name('comments.index');
+        Route::put('comentarios/{comment}', [AdminComments::class, 'update'])->name('comments.update');
+        Route::delete('comentarios/{comment}', [AdminComments::class, 'destroy'])->name('comments.destroy');
+
+        Route::get('mensagens', [AdminMessages::class, 'index'])->name('messages.index');
+        Route::put('mensagens/{message}/lida', [AdminMessages::class, 'toggleRead'])->name('messages.read');
+        Route::delete('mensagens/{message}', [AdminMessages::class, 'destroy'])->name('messages.destroy');
+
+        Route::get('generos-e-tags', [AdminTaxonomies::class, 'index'])->name('taxonomies.index');
+        Route::post('generos-e-tags/{type}', [AdminTaxonomies::class, 'store'])->name('taxonomies.store');
+        Route::put('generos-e-tags/{type}/{id}', [AdminTaxonomies::class, 'update'])->name('taxonomies.update');
+        Route::delete('generos-e-tags/{type}/{id}', [AdminTaxonomies::class, 'destroy'])->name('taxonomies.destroy');
+
+        Route::get('produtores', [AdminCreators::class, 'index'])->name('creators.index');
+        Route::get('produtores/novo', [AdminCreators::class, 'create'])->name('creators.create');
+        Route::post('produtores', [AdminCreators::class, 'store'])->name('creators.store');
+        Route::get('produtores/{creator:id}/editar', [AdminCreators::class, 'edit'])->name('creators.edit');
+        Route::put('produtores/{creator:id}', [AdminCreators::class, 'update'])->name('creators.update');
+        Route::delete('produtores/{creator:id}', [AdminCreators::class, 'destroy'])->name('creators.destroy');
+
+        Route::get('paginas', [AdminPages::class, 'index'])->name('pages.index');
+        Route::get('paginas/nova', [AdminPages::class, 'create'])->name('pages.create');
+        Route::post('paginas', [AdminPages::class, 'store'])->name('pages.store');
+        Route::get('paginas/{page:id}/editar', [AdminPages::class, 'edit'])->name('pages.edit');
+        Route::put('paginas/{page:id}', [AdminPages::class, 'update'])->name('pages.update');
+        Route::delete('paginas/{page:id}', [AdminPages::class, 'destroy'])->name('pages.destroy');
+    });
+
+    // Só admin.
+    Route::middleware('can:admin')->group(function () {
+        Route::get('usuarios', [AdminUsers::class, 'index'])->name('users.index');
+        Route::put('usuarios/{user}/perfis', [AdminUsers::class, 'updateRoles'])->name('users.roles');
+    });
 
     Route::prefix('curadoria')->name('curation.')->controller(CurationController::class)->group(function () {
         Route::get('/', 'index')->name('index');

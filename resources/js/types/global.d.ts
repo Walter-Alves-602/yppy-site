@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             pendingReviews: number;
+            unreadMessages: number;
             [key: string]: unknown;
         };
     }

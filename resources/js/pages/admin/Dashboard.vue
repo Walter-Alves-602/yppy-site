@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import CurationController from '@/actions/App/Http/Controllers/Admin/CurationController';
 import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
+import MessageController from '@/actions/App/Http/Controllers/Admin/MessageController';
 import WorkController from '@/actions/App/Http/Controllers/Admin/WorkController';
 import ReviewStatusBadge from '@/components/admin/ReviewStatusBadge.vue';
 import Heading from '@/components/Heading.vue';
@@ -95,11 +96,15 @@ const totalPending = computed(() =>
 
         <section v-if="unreadMessages !== null" aria-labelledby="msg-titulo">
             <h2 id="msg-titulo" class="mb-3 font-bold">Contato</h2>
-            <p class="rounded-2xl border p-5 text-sm text-muted-foreground">
-                {{ unreadMessages }} mensagem(ns) não lida(s) pelo formulário de
-                contato. (A caixa de mensagens chega na próxima etapa do
-                painel.)
-            </p>
+            <Link
+                :href="MessageController.index()"
+                class="block rounded-2xl border p-5 transition-colors hover:border-primary"
+            >
+                <p class="text-3xl font-bold">{{ unreadMessages }}</p>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    mensagem(ns) não lida(s) pelo formulário de contato
+                </p>
+            </Link>
         </section>
     </div>
 </template>

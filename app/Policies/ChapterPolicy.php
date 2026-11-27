@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ReviewStatus;
 use App\Enums\Role;
 use App\Models\Chapter;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Models\Work;
 
 /**
  * Todo capítulo novo passa pela curadoria, mesmo em obra já aprovada.
+ * Autor não altera capítulo já aprovado (a equipe faz ajustes no que está no ar).
  */
 class ChapterPolicy
 {
@@ -29,7 +31,13 @@ class ChapterPolicy
 
     public function update(User $user, Chapter $chapter): bool
     {
-        return $this->create($user, $chapter->work);
+        if ($user->isStaff()) {
+            return true;
+        }
+
+        return $user->hasRole(Role::Author)
+            && $chapter->work->isOwnedBy($user)
+            && $chapter->review_status !== ReviewStatus::Approved;
     }
 
     public function review(User $user, Chapter $chapter): bool

@@ -29,9 +29,10 @@ class WorkPolicy
         return $user->hasRole(Role::Author, Role::Editor, Role::Admin);
     }
 
+    /** Equipe (inclusive curador) edita qualquer obra; autor, só as próprias. */
     public function update(User $user, Work $work): bool
     {
-        return $user->hasRole(Role::Editor, Role::Admin)
+        return $user->isStaff()
             || ($user->hasRole(Role::Author) && $work->isOwnedBy($user));
     }
 

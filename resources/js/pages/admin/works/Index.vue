@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { reactive, watch } from 'vue';
 import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
 import WorkController from '@/actions/App/Http/Controllers/Admin/WorkController';
+import Pagination from '@/components/admin/Pagination.vue';
 import ReviewStatusBadge from '@/components/admin/ReviewStatusBadge.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -144,23 +145,6 @@ const formatDate = (iso: string | null) =>
             </li>
         </ul>
 
-        <nav
-            v-if="works.links.length > 3"
-            class="flex flex-wrap gap-1"
-            aria-label="Paginação"
-        >
-            <template v-for="link in works.links" :key="link.label">
-                <Link
-                    v-if="link.url"
-                    :href="link.url"
-                    preserve-scroll
-                    class="rounded-md border px-3 py-1.5 text-sm"
-                    :class="
-                        link.active ? 'bg-primary text-primary-foreground' : ''
-                    "
-                    v-html="link.label"
-                />
-            </template>
-        </nav>
+        <Pagination :links="works.links" />
     </div>
 </template>
