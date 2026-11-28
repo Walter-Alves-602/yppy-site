@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\WorkController as AdminWorks;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReaderInteractionController;
@@ -26,6 +27,13 @@ Route::get('/', HomeController::class)->name('home');
 // Leitura: mesmas URLs do site antigo (WordPress/Madara) para não perder Google e links compartilhados.
 Route::get('/leronline', [CatalogController::class, 'index'])->name('catalog');
 Route::get('/infantil', [CatalogController::class, 'kids'])->name('catalog.kids');
+Route::get('/autores', [CreatorController::class, 'index'])->name('creators.index');
+Route::get('/autores/{creator:slug}', [CreatorController::class, 'show'])->name('creators.show');
+
+// URLs antigas do WordPress/Madara (taxonomias de autor, artista e gênero).
+Route::get('/escritores/{slug}', [CreatorController::class, 'legacy']);
+Route::get('/ilustradores/{slug}', [CreatorController::class, 'legacy']);
+Route::get('/generos/{slug}', fn (string $slug) => redirect()->to(route('catalog', ['genero' => $slug]), 301));
 Route::get('/leronline/{work:slug}', [WorkController::class, 'show'])->name('works.show');
 Route::get('/leronline/{work:slug}/{chapter:slug}', [ChapterController::class, 'show'])
     ->scopeBindings()

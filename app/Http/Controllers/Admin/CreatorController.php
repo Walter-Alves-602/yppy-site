@@ -53,7 +53,7 @@ class CreatorController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $creator = new Creator(['name' => $data['name'], 'bio' => $data['bio'] ?? null, 'links' => $this->links($data)]);
+        $creator = new Creator(['name' => $data['name'], 'bio' => $data['bio'] ?? null, 'affiliation' => $data['affiliation'] ?? null, 'links' => $this->links($data)]);
         $creator->slug = $this->uniqueSlug($data['name']);
         $creator->save();
         $this->afterSave($request, $creator, $data);
@@ -72,6 +72,8 @@ class CreatorController extends Controller
                 'id' => $creator->id,
                 'name' => $creator->name,
                 'bio' => $creator->bio,
+                'affiliation' => $creator->affiliation,
+                'publicUrl' => $creator->works()->published()->exists() ? route('creators.show', $creator) : null,
                 'photo' => $creator->photoUrl(200),
                 'instagram' => $creator->links['instagram'] ?? '',
                 'site' => $creator->links['site'] ?? '',
@@ -84,7 +86,7 @@ class CreatorController extends Controller
     public function update(Request $request, Creator $creator): RedirectResponse
     {
         $data = $this->validated($request, $creator);
-        $creator->update(['name' => $data['name'], 'bio' => $data['bio'] ?? null, 'links' => $this->links($data)]);
+        $creator->update(['name' => $data['name'], 'bio' => $data['bio'] ?? null, 'affiliation' => $data['affiliation'] ?? null, 'links' => $this->links($data)]);
         $this->afterSave($request, $creator, $data);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Produtor salvo.']);
@@ -117,6 +119,7 @@ class CreatorController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'bio' => ['nullable', 'string', 'max:3000'],
+            'affiliation' => ['nullable', 'string', 'max:100'],
             'instagram' => ['nullable', 'url:https', 'max:255'],
             'site' => ['nullable', 'url:http,https', 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', new PageImageRule],
@@ -129,7 +132,7 @@ class CreatorController extends Controller
 
         $data = $request->validate($rules, [
             'account_email.exists' => 'Nenhuma conta com este e-mail.',
-        ], ['name' => 'nome', 'photo' => 'foto', 'account_email' => 'e-mail da conta']);
+        ], ['name' => 'nome', 'affiliation' => 'vínculo', 'photo' => 'foto', 'account_email' => 'e-mail da conta']);
 
         // Cada conta só pode estar ligada a um produtor.
         if (filled($data['account_email'] ?? null)) {

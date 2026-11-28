@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $name
  * @property ?int $user_id
  */
-#[Fillable(['slug', 'name', 'bio', 'photo_path', 'links'])]
+#[Fillable(['slug', 'name', 'bio', 'affiliation', 'photo_path', 'links'])]
 class Creator extends Model
 {
     /** @use HasFactory<CreatorFactory> */

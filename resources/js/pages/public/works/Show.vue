@@ -71,9 +71,11 @@ const formatDate = (iso: string | null) =>
 // Agrupa funções da mesma pessoa: "Roteiro e Arte".
 const credits = Object.values(
     props.work.creators.reduce<
-        Record<string, { name: string; roles: string[] }>
+        Record<string, { slug: string; name: string; roles: string[] }>
     >((acc, c) => {
-        (acc[c.slug] ??= { name: c.name, roles: [] }).roles.push(c.roleLabel);
+        (acc[c.slug] ??= { slug: c.slug, name: c.name, roles: [] }).roles.push(
+            c.roleLabel,
+        );
 
         return acc;
     }, {}),
@@ -137,7 +139,11 @@ const credits = Object.values(
                     <p v-if="credits.length" class="mt-4 text-lg">
                         <span v-for="(credit, i) in credits" :key="credit.name">
                             <template v-if="i">, </template>
-                            <strong>{{ credit.name }}</strong>
+                            <Link
+                                :href="`/autores/${credit.slug}`"
+                                class="font-bold underline-offset-4 hover:text-site-link hover:underline"
+                                >{{ credit.name }}</Link
+                            >
                             <span class="text-site-muted">
                                 ({{ credit.roles.join(' e ') }})</span
                             >

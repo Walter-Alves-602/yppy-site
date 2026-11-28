@@ -23,6 +23,8 @@ const props = defineProps<{
         id: number;
         name: string;
         bio: string | null;
+        affiliation: string | null;
+        publicUrl: string | null;
         photo: string | null;
         instagram: string;
         site: string;
@@ -54,7 +56,18 @@ const remove = () => {
     <Head :title="creator ? creator.name : 'Novo produtor'" />
 
     <div class="max-w-3xl space-y-6 p-4 md:p-6">
-        <Heading :title="creator ? creator.name : 'Novo produtor'" />
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading :title="creator ? creator.name : 'Novo produtor'" />
+            <a
+                v-if="creator?.publicUrl"
+                :href="creator.publicUrl"
+                target="_blank"
+                rel="noopener"
+                class="text-sm underline underline-offset-4"
+            >
+                Ver página no site
+            </a>
+        </div>
 
         <Form
             v-bind="action"
@@ -71,6 +84,18 @@ const remove = () => {
                     :default-value="creator?.name"
                 />
                 <InputError :message="errors.name" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="affiliation">Vínculo com a Yppy</Label>
+                <Input
+                    id="affiliation"
+                    name="affiliation"
+                    maxlength="100"
+                    placeholder="Ex.: Autora licenciada, Artista independente, Equipe Yppy"
+                    :default-value="creator?.affiliation ?? ''"
+                />
+                <InputError :message="errors.affiliation" />
             </div>
 
             <div class="grid gap-2">
