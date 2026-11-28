@@ -77,7 +77,7 @@ class CreatorController extends Controller
                 'photo' => $creator->photoUrl(200),
                 'instagram' => $creator->links['instagram'] ?? '',
                 'site' => $creator->links['site'] ?? '',
-                'accountEmail' => $creator->user?->email ?? '',
+                'accountEmail' => $creator->user->email ?? '',
             ],
             'canLinkAccount' => $request->user()->can('admin'),
         ]);

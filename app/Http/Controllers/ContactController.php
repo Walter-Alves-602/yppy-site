@@ -23,7 +23,7 @@ class ContactController extends Controller
         $user = $request->user();
 
         return Inertia::render('public/Contact', [
-            'defaults' => ['name' => $user?->name ?? '', 'email' => $user?->email ?? ''],
+            'defaults' => ['name' => $user->name ?? '', 'email' => $user->email ?? ''],
         ])->withViewData(['seo' => new Seo(
             title: 'Contato',
             description: 'Fale com a Yppy Productions: dúvidas, parcerias, licenciamento e envio de obras.',

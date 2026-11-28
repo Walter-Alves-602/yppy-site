@@ -104,14 +104,16 @@ final class SqlDumpReader
                 return "'";
             }
 
-            return match ($m[1]) {
+            $char = $m[1] ?? '';
+
+            return match ($char) {
                 'n' => "\n",
                 'r' => "\r",
                 't' => "\t",
                 '0' => "\0",
                 'Z' => "\x1A",
                 'b' => "\x08",
-                default => $m[1],
+                default => $char,
             };
         }, $value);
     }

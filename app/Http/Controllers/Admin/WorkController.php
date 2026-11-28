@@ -92,7 +92,7 @@ class WorkController extends Controller
                 'licensing' => $data['licensing'] ?? null,
             ])->save();
 
-            $this->syncRelations($work, $data, $user);
+            $this->syncRelations($work, $data, $request->credits(), $user);
             if ($file = $request->file('cover')) {
                 $work->forceFill(['cover_path' => $this->storeCover($work, $file)])->save();
             }
@@ -146,7 +146,7 @@ class WorkController extends Controller
                 $work->review_status = ReviewStatus::Draft;
             }
             $work->save();
-            $this->syncRelations($work, $data, $user);
+            $this->syncRelations($work, $data, $request->credits(), $user);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Obra salva.']);
@@ -224,18 +224,19 @@ class WorkController extends Controller
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  list<array{id: int, role: string}>  $credits
      */
-    private function syncRelations(Work $work, array $data, User $user): void
+    private function syncRelations(Work $work, array $data, array $credits, User $user): void
     {
         $work->genres()->sync($data['genres'] ?? []);
         $work->tags()->sync($data['tags'] ?? []);
 
-        $creators = collect($data['creators'] ?? [])->unique(fn ($c) => $c['id'].'-'.$c['role'])->values();
+        $creators = collect($credits);
 
         // Autor sempre fica vinculado à própria obra (é assim que ele continua podendo editá-la).
         if (! $user->isStaff()) {
             $profile = $this->creatorProfile($user);
-            if (! $creators->contains(fn ($c) => (int) $c['id'] === $profile->id)) {
+            if (! $creators->contains(fn (array $c) => $c['id'] === $profile->id)) {
                 $creators->prepend(['id' => $profile->id, 'role' => 'author']);
             }
         }

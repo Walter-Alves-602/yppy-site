@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Genre;
 use App\Models\Style;
 use App\Models\Tag;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,7 +23,7 @@ class TaxonomyController extends Controller
     public function index(): Response
     {
         $list = fn (string $model) => $model::withCount('works')->orderBy('name')->get()
-            ->map(fn (Model $m) => ['id' => $m->id, 'name' => $m->name, 'slug' => $m->slug, 'works' => $m->works_count]);
+            ->map(fn (Genre|Tag|Style $m) => ['id' => $m->id, 'name' => $m->name, 'slug' => $m->slug, 'works' => $m->works_count]);
 
         return Inertia::render('admin/taxonomies/Index', [
             'genres' => $list(Genre::class),
@@ -82,6 +81,9 @@ class TaxonomyController extends Controller
         return self::MODELS[$type];
     }
 
+    /**
+     * @param  class-string<Genre|Tag|Style>  $model
+     */
     private function validName(Request $request, string $model, ?int $ignore = null): string
     {
         $table = (new $model)->getTable();

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCuration;
+use Carbon\CarbonImmutable;
 use Database\Factories\ChapterFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,11 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property ?string $number
  * @property ?string $title
  * @property int $position
+ * @property ?string $volume
+ * @property ?string $warning
+ * @property int $views_count
+ * @property ?CarbonImmutable $created_at
+ * @property ?CarbonImmutable $updated_at
  */
 #[Fillable(['slug', 'number', 'title', 'volume', 'position', 'warning', 'published_at'])]
 class Chapter extends Model

@@ -6,7 +6,6 @@ use App\Http\Resources\WorkCardResource;
 use App\Models\Creator;
 use App\Models\Work;
 use App\Support\Seo;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,9 +21,9 @@ class CreatorController extends Controller
     public function index(): Response
     {
         $creators = Creator::query()
-            ->whereHas('works', fn (Builder $w) => $w->published())
+            ->whereHas('works', fn ($w) => $w->published())
             // distinct: a mesma pessoa pode aparecer duas vezes na obra (roteiro e arte).
-            ->withCount(['works' => fn (Builder $w) => $w->published()->select(DB::raw('count(distinct works.id)'))])
+            ->withCount(['works' => fn ($w) => $w->published()->select(DB::raw('count(distinct works.id)'))])
             ->orderBy('name')
             ->get();
 

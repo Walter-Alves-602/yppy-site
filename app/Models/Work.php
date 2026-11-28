@@ -6,6 +6,7 @@ use App\Enums\WorkLicensing;
 use App\Enums\WorkStatus;
 use App\Models\Concerns\HasCuration;
 use App\Support\Media\MediaUrl;
+use Carbon\CarbonImmutable;
 use Database\Factories\WorkFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,8 +25,29 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property string $slug
  * @property string $title
+ * @property ?string $alternative_title
+ * @property ?string $synopsis
  * @property WorkStatus $status
+ * @property ?int $style_id
+ * @property ?WorkLicensing $licensing
  * @property ?string $cover_path
+ * @property ?string $banner_path
+ * @property ?string $age_rating
+ * @property ?string $age_rating_reason
+ * @property bool $is_kids
+ * @property bool $is_adult
+ * @property bool $is_featured
+ * @property ?int $release_year
+ * @property int $views_count
+ * @property float $rating_avg
+ * @property int $rating_count
+ * @property ?CarbonImmutable $last_chapter_at
+ * @property ?string $seo_title
+ * @property ?string $seo_description
+ * @property ?int $created_by
+ * @property ?CarbonImmutable $created_at
+ * @property ?CarbonImmutable $updated_at
+ * @property-read CreatorWork $pivot Presente quando carregada via Creator::works()
  */
 #[Fillable([
     'slug', 'title', 'alternative_title', 'synopsis', 'cover_path', 'banner_path', 'status', 'style_id',
@@ -74,11 +96,12 @@ class Work extends Model
     }
 
     /**
-     * @return BelongsToMany<Creator, $this>
+     * @return BelongsToMany<Creator, $this, CreatorWork>
      */
     public function creators(): BelongsToMany
     {
         return $this->belongsToMany(Creator::class)
+            ->using(CreatorWork::class)
             ->withPivot('role', 'position')
             ->orderByPivot('position');
     }
@@ -163,7 +186,7 @@ class Work extends Model
      */
     public function refreshRating(): void
     {
-        $stats = $this->ratings()->selectRaw('count(*) as total, avg(score) as average')->first();
+        $stats = $this->ratings()->toBase()->selectRaw('count(*) as total, avg(score) as average')->first();
 
         $this->forceFill([
             'rating_count' => (int) $stats->total,

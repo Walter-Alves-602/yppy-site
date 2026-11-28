@@ -53,13 +53,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             return [];
         }
 
-        return $this->cachedRoles ??= DB::table('role_user')
+        return $this->cachedRoles ??= array_values(DB::table('role_user')
             ->where('user_id', $this->id)
             ->pluck('role')
             ->map(fn (string $role) => Role::tryFrom($role))
             ->filter()
-            ->values()
-            ->all();
+            ->all());
     }
 
     public function hasRole(Role ...$roles): bool

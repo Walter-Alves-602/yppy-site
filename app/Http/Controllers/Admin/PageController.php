@@ -98,7 +98,7 @@ class PageController extends Controller
         $page->fill([
             'title' => $data['title'],
             'slug' => $data['slug'],
-            'body' => (new HtmlSanitizer(parse_url((string) config('app.url'), PHP_URL_HOST)))->clean($data['body'] ?? ''),
+            'body' => (new HtmlSanitizer(parse_url((string) config('app.url'), PHP_URL_HOST) ?: null))->clean($data['body'] ?? ''),
             'seo_title' => $data['seo_title'] ?? null,
             'seo_description' => $data['seo_description'] ?? null,
             'published_at' => ($data['published'] ?? false) ? ($page->published_at ?? now()) : null,

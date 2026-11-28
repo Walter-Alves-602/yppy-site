@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use App\Enums\ReviewStatus;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * E já tem data de publicação no passado aparece no site.
  *
  * @property ReviewStatus $review_status
+ * @property ?string $review_notes
+ * @property ?int $reviewed_by
+ * @property ?CarbonImmutable $submitted_at
+ * @property ?CarbonImmutable $reviewed_at
+ * @property ?CarbonImmutable $published_at
  */
 trait HasCuration
 {

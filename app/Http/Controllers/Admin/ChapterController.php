@@ -222,7 +222,7 @@ class ChapterController extends Controller
 
         Storage::disk('public')->delete($page->path);
         $page->delete();
-        $this->renumber($chapter, $chapter->pages()->pluck('id')->all());
+        $this->renumber($chapter, $chapter->pages()->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         return back();
     }
@@ -233,7 +233,7 @@ class ChapterController extends Controller
      * Reposiciona as páginas 1..n. Usa posições temporárias para não violar
      * a chave única (capítulo, posição) no meio da troca.
      *
-     * @param  list<int>  $ids
+     * @param  array<int, int|string>  $ids  IDs na nova ordem
      */
     private function renumber(Chapter $chapter, array $ids): void
     {

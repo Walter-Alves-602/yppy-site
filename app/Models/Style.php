@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $slug
  * @property string $name
+ * @property-read int $works_count Presente quando a consulta usa withCount('works')
  */
 #[Fillable(['slug', 'name'])]
 class Style extends Model

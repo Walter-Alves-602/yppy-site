@@ -199,11 +199,13 @@ class ConvertLegacyMedia extends Command
         if (! $this->option('force')) {
             $pattern = '/^'.preg_quote(basename($base), '/').'-[0-9a-f]{10}\.webp$/';
             $existing = collect($disk->files(dirname($base)))
-                ->filter(fn (string $f) => preg_match($pattern, basename($f)))
+                ->filter(fn (string $f) => preg_match($pattern, basename($f)) === 1)
                 ->values();
 
-            if ($existing->count() === 1) {
-                [$width, $height] = getimagesize($disk->path($existing[0]));
+            // Já convertida antes (e legível): reaproveita em vez de converter de novo.
+            $size = $existing->count() === 1 ? @getimagesize($disk->path($existing[0])) : false;
+            if ($size !== false) {
+                [$width, $height] = $size;
                 $this->reused++;
 
                 return ['path' => $existing[0], 'width' => $width, 'height' => $height, 'size' => $disk->size($existing[0])];

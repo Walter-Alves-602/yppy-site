@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property string $status approved | pending | spam
  * @property string $body
+ * @property ?int $user_id
+ * @property ?int $parent_id
+ * @property string $commentable_type
+ * @property int $commentable_id
+ * @property ?string $author_name
+ * @property ?string $author_email
+ * @property ?CarbonImmutable $created_at
+ * @property ?CarbonImmutable $updated_at
  */
 #[Fillable(['body'])]
 class Comment extends Model
@@ -70,7 +79,7 @@ class Comment extends Model
      */
     public function scopeWithMyReport(Builder $query, ?User $user): void
     {
-        $query->withExists(['reports as reported_by_me' => fn (Builder $r) => $r->where('user_id', $user?->id ?? 0)]);
+        $query->withExists(['reports as reported_by_me' => fn (Builder $r) => $r->where('user_id', $user->id ?? 0)]);
     }
 
     /**
@@ -83,6 +92,6 @@ class Comment extends Model
 
     public function authorName(): string
     {
-        return $this->user?->name ?? $this->author_name ?? 'Visitante';
+        return $this->user->name ?? $this->author_name ?? 'Visitante';
     }
 }

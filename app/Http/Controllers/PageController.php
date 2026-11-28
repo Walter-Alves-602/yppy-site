@@ -29,7 +29,7 @@ class PageController extends Controller
             return $this->redirectOrFail($request);
         }
 
-        $body = (new HtmlSanitizer(parse_url((string) config('app.url'), PHP_URL_HOST)))->clean($page->body);
+        $body = (new HtmlSanitizer(parse_url((string) config('app.url'), PHP_URL_HOST) ?: null))->clean($page->body);
 
         return Inertia::render('public/pages/Show', [
             'page' => [
@@ -56,7 +56,9 @@ class PageController extends Controller
             ->whereIn('from_path', [$path, "{$path}/"])
             ->first();
 
-        abort_unless($redirect, 404);
+        if ($redirect === null) {
+            abort(404);
+        }
 
         $redirect->increment('hits', 1, ['last_hit_at' => now()]);
 

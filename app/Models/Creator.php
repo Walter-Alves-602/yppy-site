@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Media\MediaUrl;
+use Carbon\CarbonImmutable;
 use Database\Factories\CreatorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $slug
  * @property string $name
  * @property ?int $user_id
+ * @property ?string $bio
+ * @property ?string $affiliation
+ * @property ?string $photo_path
+ * @property ?array<string, string> $links
+ * @property ?CarbonImmutable $created_at
+ * @property ?CarbonImmutable $updated_at
+ * @property-read CreatorWork $pivot Presente quando carregado via Work::creators()
  */
 #[Fillable(['slug', 'name', 'bio', 'affiliation', 'photo_path', 'links'])]
 class Creator extends Model
@@ -45,11 +53,11 @@ class Creator extends Model
     }
 
     /**
-     * @return BelongsToMany<Work, $this>
+     * @return BelongsToMany<Work, $this, CreatorWork>
      */
     public function works(): BelongsToMany
     {
-        return $this->belongsToMany(Work::class)->withPivot('role', 'position');
+        return $this->belongsToMany(Work::class)->using(CreatorWork::class)->withPivot('role', 'position');
     }
 
     /**

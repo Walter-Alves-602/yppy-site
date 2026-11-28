@@ -52,10 +52,11 @@ class UserController extends Controller
 
     public function updateRoles(Request $request, User $user): RedirectResponse
     {
-        $wanted = collect($request->validate([
+        $request->validate([
             'roles' => ['array'],
             'roles.*' => [Rule::enum(Role::class)],
-        ])['roles'] ?? [])->map(fn ($r) => Role::from($r));
+        ]);
+        $wanted = collect($request->enums('roles', Role::class));
 
         // Evita o admin se trancar para fora do painel.
         if ($user->is($request->user()) && ! $wanted->contains(Role::Admin)) {

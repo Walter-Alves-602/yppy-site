@@ -32,6 +32,9 @@ class WorkRequest extends FormRequest
             : $this->user()->can('create', Work::class);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $user = $this->user();
@@ -102,6 +105,23 @@ class WorkRequest extends FormRequest
     public function messages(): array
     {
         return Curation::CLASSIFICATION_MESSAGES;
+    }
+
+    /**
+     * Créditos validados (produtor + função), sem repetição.
+     *
+     * @return list<array{id: int, role: string}>
+     */
+    public function credits(): array
+    {
+        $credits = [];
+        foreach ((array) $this->validated('creators', []) as $credit) {
+            if (is_array($credit)) {
+                $credits[$credit['id'].'-'.$credit['role']] = ['id' => (int) $credit['id'], 'role' => (string) $credit['role']];
+            }
+        }
+
+        return array_values($credits);
     }
 
     public function withValidator(Validator $validator): void

@@ -34,7 +34,7 @@ $connection = DB::connection('schema_export');
 $connection->setPdo(new PDO('sqlite::memory:'));
 DB::setDefaultConnection('schema_export');
 
-$files = glob(database_path('migrations/*.php'));
+$files = glob(database_path('migrations/*.php')) ?: [];
 sort($files);
 
 $out = [];

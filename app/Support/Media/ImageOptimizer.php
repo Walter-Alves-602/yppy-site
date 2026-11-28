@@ -111,7 +111,8 @@ final class ImageOptimizer
             throw new RuntimeException("Arquivo não encontrado: {$file}");
         }
 
-        $type = @getimagesize($file)[2] ?? null;
+        $info = @getimagesize($file);
+        $type = $info === false ? null : $info[2];
         $image = match ($type) {
             IMAGETYPE_PNG => @imagecreatefrompng($file),
             IMAGETYPE_JPEG => $this->loadJpeg($file),
@@ -145,7 +146,8 @@ final class ImageOptimizer
             return $image;
         }
 
-        $orientation = (int) (@exif_read_data($file)['Orientation'] ?? 1);
+        $exif = @exif_read_data($file);
+        $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
         $angle = match ($orientation) {
             3 => 180,
             6 => -90,

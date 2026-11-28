@@ -51,7 +51,7 @@ class ImportWordPress extends Command
     /** @var array<string, array<string, string|null>> */
     private array $postMeta = [];
 
-    /** @var array<string, int> */
+    /** @var array<int|string, int> ID do WordPress => ID novo (chaves numéricas viram int no PHP) */
     private array $userIds = [];
 
     /** @var array<string, int> */
@@ -349,8 +349,8 @@ class ImportWordPress extends Command
         foreach ($chapters as $legacyWorkId => $list) {
             // O Madara deixou chapter_index = 0 em todos: ordenamos pelo número do nome e depois pela data.
             $ordered = $list->sortBy([
-                fn ($a, $b) => ($this->chapterNumber($a['chapter_name']) ?? PHP_INT_MAX) <=> ($this->chapterNumber($b['chapter_name']) ?? PHP_INT_MAX),
-                fn ($a, $b) => strcmp($a['date_gmt'] ?? '', $b['date_gmt'] ?? ''),
+                fn (array $a, array $b) => ($this->chapterNumber($a['chapter_name']) ?? PHP_INT_MAX) <=> ($this->chapterNumber($b['chapter_name']) ?? PHP_INT_MAX),
+                fn (array $a, array $b) => strcmp($a['date_gmt'] ?? '', $b['date_gmt'] ?? ''),
             ])->values();
 
             foreach ($ordered as $index => $c) {
@@ -469,7 +469,7 @@ class ImportWordPress extends Command
                     continue;
                 }
                 // Chave numérica = ID do usuário; texto = IP de visitante sem conta.
-                $userId = is_int($voter) ? ($this->userIds[(string) $voter] ?? null) : null;
+                $userId = is_int($voter) ? ($this->userIds[$voter] ?? null) : null;
                 $ipHash = $userId ? null : IpHash::make((string) $voter);
                 if (! $userId && ! $ipHash) {
                     continue;
@@ -670,6 +670,9 @@ class ImportWordPress extends Command
         return $value === '' || str_contains($value, '#') ? null : $value;
     }
 
+    /**
+     * @return array<mixed>
+     */
     private function unserialize(?string $value): array
     {
         if ($value === null || $value === '') {
