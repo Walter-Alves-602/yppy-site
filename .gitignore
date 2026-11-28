@@ -47,3 +47,6 @@ yarn-error.log
 # Site antigo (dump do banco com dados pessoais, mockup) - nunca versionar
 /.oldsite/
 *.oldsite
+
+# Dados de acesso do deploy (ver deploy/deploy.env.example)
+/deploy/deploy.env
