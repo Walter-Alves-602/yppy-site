@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Role;
+use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Support\Curation;
 use Illuminate\Http\Request;
@@ -57,6 +58,8 @@ class HandleInertiaRequests extends Middleware
             'pendingReviews' => fn () => $user?->isReviewer() ? Curation::pendingCount() : 0,
             // Mensagens de contato não lidas (badge no menu); só para a equipe.
             'unreadMessages' => fn () => $user?->isStaff() ? ContactMessage::whereNull('read_at')->count() : 0,
+            // Comentários denunciados aguardando análise (badge no menu); só para a equipe.
+            'reportedComments' => fn () => $user?->isStaff() ? Comment::has('reports')->count() : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

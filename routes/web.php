@@ -44,6 +44,7 @@ Route::middleware(['auth', 'verified', 'throttle:10,1'])->controller(ReaderInter
     Route::post('/leronline/{work:slug}/comentarios', 'commentOnWork')->name('works.comments.store');
     Route::post('/leronline/{work:slug}/{chapter:slug}/comentarios', 'commentOnChapter')->scopeBindings()->name('chapters.comments.store');
     Route::delete('/comentarios/{comment}', 'destroyComment')->name('comments.destroy');
+    Route::post('/comentarios/{comment}/denunciar', 'reportComment')->name('comments.report');
     Route::post('/leronline/{work:slug}/nota', 'rate')->name('works.rate');
 });
 

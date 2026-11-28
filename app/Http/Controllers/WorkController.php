@@ -29,8 +29,8 @@ class WorkController extends Controller
             'tags',
             'links',
             'chapters' => fn ($q) => $q->published(),
-            'comments' => fn ($q) => $q->approved()->whereNull('parent_id')->latest()
-                ->with(['user', 'replies' => fn ($r) => $r->approved()->with('user')]),
+            'comments' => fn ($q) => $q->approved()->whereNull('parent_id')->latest()->withMyReport($request->user())
+                ->with(['user', 'replies' => fn ($r) => $r->approved()->withMyReport($request->user())->with('user')]),
         ]);
 
         $user = $request->user();

@@ -29,6 +29,8 @@ const props = defineProps<{
             createdAt: string | null;
             isReply: boolean;
             where: { label: string; url: string } | null;
+            reports: number;
+            reportReasons: string[];
         }[];
         links: { url: string | null; label: string; active: boolean }[];
         total: number;
@@ -103,6 +105,7 @@ const when = (iso: string | null) =>
                     class="h-9 rounded-md border bg-background px-3 text-sm"
                 >
                     <option value="">Todas as situações</option>
+                    <option value="denunciados">Denunciados</option>
                     <option
                         v-for="s in statuses"
                         :key="s.value"
@@ -137,6 +140,28 @@ const when = (iso: string | null) =>
                     >
                 </div>
                 <p class="whitespace-pre-line">{{ c.body }}</p>
+                <div
+                    v-if="c.reports"
+                    class="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                >
+                    <p class="font-bold">
+                        {{ c.reports }}
+                        {{ c.reports === 1 ? 'denúncia' : 'denúncias' }}
+                        <span
+                            v-if="c.status === 'pending'"
+                            class="font-normal text-muted-foreground"
+                            >· saiu do ar automaticamente</span
+                        >
+                    </p>
+                    <ul class="mt-1 list-inside list-disc">
+                        <li v-for="(r, i) in c.reportReasons" :key="i">
+                            {{ r }}
+                        </li>
+                    </ul>
+                    <p class="mt-1 text-muted-foreground">
+                        "Publicar" mantém o comentário e encerra as denúncias.
+                    </p>
+                </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <a
                         v-if="c.where"
@@ -148,11 +173,15 @@ const when = (iso: string | null) =>
                         {{ c.where.label }} <ExternalLink class="size-3.5" />
                     </a>
                     <Button
-                        v-if="c.status !== 'approved'"
+                        v-if="c.status !== 'approved' || c.reports"
                         size="sm"
                         variant="outline"
                         @click="setStatus(c.id, 'approved')"
-                        >Publicar</Button
+                        >{{
+                            c.reports && c.status === 'approved'
+                                ? 'Manter publicado'
+                                : 'Publicar'
+                        }}</Button
                     >
                     <Button
                         v-if="c.status !== 'spam'"

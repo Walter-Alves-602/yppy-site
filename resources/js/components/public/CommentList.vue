@@ -2,6 +2,7 @@
 import { Form, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
+import ReportComment from '@/components/public/ReportComment.vue';
 import { login } from '@/routes';
 
 export type PublicComment = {
@@ -10,6 +11,8 @@ export type PublicComment = {
     body: string;
     createdAt: string | null;
     mine?: boolean;
+    reported?: boolean;
+    reportUrl?: string;
     replies?: PublicComment[];
 };
 
@@ -137,7 +140,7 @@ const remove = (comment: PublicComment) => {
                 </p>
                 <p class="mt-2 whitespace-pre-line">{{ comment.body }}</p>
 
-                <div class="mt-2 flex gap-4 text-sm">
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <button
                         v-if="interaction?.canInteract"
                         type="button"
@@ -158,6 +161,16 @@ const remove = (comment: PublicComment) => {
                     >
                         Apagar
                     </button>
+                    <ReportComment
+                        v-if="
+                            interaction?.canInteract &&
+                            !comment.mine &&
+                            comment.reportUrl
+                        "
+                        :comment-id="comment.id"
+                        :url="comment.reportUrl"
+                        :reported="comment.reported"
+                    />
                 </div>
 
                 <Form
@@ -204,14 +217,28 @@ const remove = (comment: PublicComment) => {
                             >
                         </p>
                         <p class="mt-1 whitespace-pre-line">{{ reply.body }}</p>
-                        <button
-                            v-if="reply.mine"
-                            type="button"
-                            class="mt-1 text-sm text-site-muted underline underline-offset-4"
-                            @click="remove(reply)"
+                        <div
+                            class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm"
                         >
-                            Apagar
-                        </button>
+                            <button
+                                v-if="reply.mine"
+                                type="button"
+                                class="text-site-muted underline underline-offset-4"
+                                @click="remove(reply)"
+                            >
+                                Apagar
+                            </button>
+                            <ReportComment
+                                v-if="
+                                    interaction?.canInteract &&
+                                    !reply.mine &&
+                                    reply.reportUrl
+                                "
+                                :comment-id="reply.id"
+                                :url="reply.reportUrl"
+                                :reported="reply.reported"
+                            />
+                        </div>
                     </li>
                 </ul>
             </li>

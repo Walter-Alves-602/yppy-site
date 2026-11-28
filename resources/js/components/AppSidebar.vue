@@ -71,6 +71,7 @@ const mainNavItems = computed<NavItem[]>(() => {
                 title: 'Comentários',
                 href: CommentController.index(),
                 icon: MessageSquare,
+                badge: Number(page.props.reportedComments ?? 0),
             },
             {
                 title: 'Mensagens',

@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-11-28 02:41
+-- Gerado a partir de database/migrations em 2026-11-28 02:52
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -169,7 +169,7 @@ alter table `contact_messages` add index `contact_messages_read_at_index`(`read_
 create table `styles` (`id` bigint unsigned not null auto_increment primary key, `slug` varchar(255) not null, `name` varchar(255) not null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 alter table `styles` add unique `styles_slug_unique`(`slug`);
 alter table `styles` add unique `styles_name_unique`(`name`);
-insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-28 02:41:59', 'HQ', 'hq', '2026-11-28 02:41:59'), ('2026-11-28 02:41:59', 'Mangá', 'manga', '2026-11-28 02:41:59'), ('2026-11-28 02:41:59', 'Tirinha', 'tirinha', '2026-11-28 02:41:59'), ('2026-11-28 02:41:59', 'Webtoon', 'webtoon', '2026-11-28 02:41:59');
+insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-28 02:52:13', 'HQ', 'hq', '2026-11-28 02:52:13'), ('2026-11-28 02:52:13', 'Mangá', 'manga', '2026-11-28 02:52:13'), ('2026-11-28 02:52:13', 'Tirinha', 'tirinha', '2026-11-28 02:52:13'), ('2026-11-28 02:52:13', 'Webtoon', 'webtoon', '2026-11-28 02:52:13');
 alter table `works` add `style_id` bigint unsigned null after `status`;
 alter table `works` add constraint `works_style_id_foreign` foreign key (`style_id`) references `styles` (`id`) on delete set null;
 alter table `works` add `licensing` varchar(20) null after `style_id`;
@@ -187,6 +187,12 @@ alter table `chapter_daily_reads` add constraint `chapter_daily_reads_chapter_id
 alter table `chapter_daily_reads` add constraint `chapter_daily_reads_work_id_foreign` foreign key (`work_id`) references `works` (`id`) on delete cascade;
 alter table `chapter_daily_reads` add index `chapter_daily_reads_day_work_id_index`(`day`, `work_id`);
 
+-- 2026_11_28_000004_create_comment_reports_table
+create table `comment_reports` (`id` bigint unsigned not null auto_increment primary key, `comment_id` bigint unsigned not null, `user_id` bigint unsigned not null, `reason` varchar(20) not null, `details` varchar(500) null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `comment_reports` add constraint `comment_reports_comment_id_foreign` foreign key (`comment_id`) references `comments` (`id`) on delete cascade;
+alter table `comment_reports` add constraint `comment_reports_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `comment_reports` add unique `comment_reports_comment_id_user_id_unique`(`comment_id`, `user_id`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -203,6 +209,7 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_11_27_000002_create_contact_messages_table', 1),
   ('2026_11_28_000001_add_catalog_metadata_to_works', 1),
   ('2026_11_28_000002_add_affiliation_to_creators', 1),
-  ('2026_11_28_000003_create_chapter_daily_reads_table', 1);
+  ('2026_11_28_000003_create_chapter_daily_reads_table', 1),
+  ('2026_11_28_000004_create_comment_reports_table', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

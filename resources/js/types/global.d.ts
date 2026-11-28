@@ -22,6 +22,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             pendingReviews: number;
             unreadMessages: number;
+            reportedComments: number;
             [key: string]: unknown;
         };
     }

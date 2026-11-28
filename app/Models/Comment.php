@@ -56,6 +56,24 @@ class Comment extends Model
     }
 
     /**
+     * @return HasMany<CommentReport, $this>
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(CommentReport::class);
+    }
+
+    /**
+     * Adiciona "reported_by_me" (o leitor logado já denunciou este comentário?).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithMyReport(Builder $query, ?User $user): void
+    {
+        $query->withExists(['reports as reported_by_me' => fn (Builder $r) => $r->where('user_id', $user?->id ?? 0)]);
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopeApproved(Builder $query): void

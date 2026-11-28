@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Chapter;
 use App\Models\Comment;
+use App\Models\CommentReport;
 use App\Models\Work;
 use App\Support\IpHash;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +38,34 @@ class ReaderInteractionController extends Controller
         abort_unless($comment->user_id !== null && $comment->user_id === $request->user()->id, 403);
 
         $comment->delete();
+
+        return back();
+    }
+
+    /**
+     * Leitor denuncia um comentário publicado. Uma denúncia por leitor; com
+     * CommentReport::AUTO_HIDE_AT denúncias o comentário sai do ar até a equipe analisar.
+     */
+    public function reportComment(Request $request, Comment $comment): RedirectResponse
+    {
+        abort_unless($comment->status === 'approved', 404);
+        abort_if($comment->user_id === $request->user()->id, 403, 'Você não pode denunciar o próprio comentário.');
+
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(array_keys(CommentReport::REASONS))],
+            'details' => ['nullable', 'string', 'max:500'],
+        ], [], ['reason' => 'motivo', 'details' => 'detalhes']);
+
+        // user_id não é preenchível em massa: verifica e cria explicitamente.
+        if (! $comment->reports()->where('user_id', $request->user()->id)->exists()) {
+            $comment->reports()->make($data)->forceFill(['user_id' => $request->user()->id])->save();
+
+            if ($comment->reports()->count() >= CommentReport::AUTO_HIDE_AT) {
+                $comment->forceFill(['status' => 'pending'])->save();
+            }
+        }
+
+        Inertia::flash('reported', $comment->id);
 
         return back();
     }

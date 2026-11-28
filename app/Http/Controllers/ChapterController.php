@@ -40,8 +40,8 @@ class ChapterController extends Controller
 
         $chapter->load([
             'pages',
-            'comments' => fn ($q) => $q->approved()->whereNull('parent_id')->latest()
-                ->with(['user', 'replies' => fn ($r) => $r->approved()->with('user')]),
+            'comments' => fn ($q) => $q->approved()->whereNull('parent_id')->latest()->withMyReport($request->user())
+                ->with(['user', 'replies' => fn ($r) => $r->approved()->withMyReport($request->user())->with('user')]),
         ]);
 
         // Lista para navegação: só capítulos públicos (a prévia do capítulo atual entra mesmo se não estiver).
