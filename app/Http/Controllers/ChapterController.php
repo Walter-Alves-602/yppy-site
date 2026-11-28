@@ -67,8 +67,6 @@ class ChapterController extends Controller
             );
         }
 
-        $cover = $work->coverUrl();
-
         return Inertia::render('public/chapters/Read', [
             'work' => [
                 'slug' => $work->slug,
@@ -111,8 +109,8 @@ class ChapterController extends Controller
         ])->withViewData(['seo' => new Seo(
             title: "{$chapter->displayTitle()} - {$work->title}",
             description: $work->seoDescription(),
-            // Obra 18+ não expõe páginas na prévia de compartilhamento.
-            image: $work->age_rating === '18' ? $cover : ($chapter->pages->first()?->url() ?? $cover),
+            // Prévia de link: capa em JPEG (WhatsApp não mostra WebP; nunca expõe páginas de obra 18+).
+            image: $work->shareImageUrl(),
             url: route('chapters.show', [$work, $chapter]),
             type: 'article',
             index: $chapter->isPublished() && $work->isPublished(),

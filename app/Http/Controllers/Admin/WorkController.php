@@ -272,8 +272,12 @@ class WorkController extends Controller
         // Imagens grandes precisam de memória para o GD (o limite de megapixels já foi validado).
         @ini_set('memory_limit', '512M');
 
-        return (new ImageOptimizer(Storage::disk('public')))
-            ->store($file->getRealPath(), "works/{$work->id}/cover", 1200, [400, 800])['path'];
+        $optimizer = new ImageOptimizer(Storage::disk('public'));
+        $path = $optimizer->store($file->getRealPath(), "works/{$work->id}/cover", 1200, [400, 800])['path'];
+        // Cópia JPEG para a prévia no WhatsApp/redes (não exibem WebP).
+        $optimizer->jpegCopy($path);
+
+        return $path;
     }
 
     private function uniqueSlug(string $source, string $table = 'works'): string

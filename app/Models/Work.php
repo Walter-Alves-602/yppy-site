@@ -176,6 +176,12 @@ class Work extends Model
         return $width ? MediaUrl::variant($this->cover_path, $width) : MediaUrl::for($this->cover_path);
     }
 
+    /** Capa para prévias de link (JPEG quando disponível). */
+    public function shareImageUrl(): ?string
+    {
+        return MediaUrl::og($this->cover_path);
+    }
+
     public function seoTitle(): string
     {
         return $this->seo_title ?: $this->title;

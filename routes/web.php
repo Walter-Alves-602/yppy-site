@@ -18,6 +18,7 @@ use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReaderInteractionController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WorkController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -141,4 +142,10 @@ require __DIR__.'/settings.php';
 
 // Último recurso: páginas institucionais (/sobre, /colabore-com-a-yppy...) e
 // redirecionamentos de URLs antigas. Nunca conflita com as rotas acima.
+Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+// Sitemaps do WordPress (nativo e de plugins de SEO) apontam para o novo.
+Route::get('/{legacy}', fn () => redirect()->route('sitemap', status: 301))
+    ->where('legacy', 'wp-sitemap\.xml|sitemap_index\.xml|wp-sitemap-[a-z0-9-]+\.xml');
+
 Route::fallback([PageController::class, 'show']);

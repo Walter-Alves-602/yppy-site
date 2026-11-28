@@ -20,6 +20,21 @@ final class MediaUrl
     }
 
     /**
+     * Cópia JPEG para prévias de link (gerada pelo ImageOptimizer::jpegCopy), se existir;
+     * senão a imagem original.
+     */
+    public static function og(?string $path): ?string
+    {
+        if (! $path || str_starts_with($path, 'wp/')) {
+            return null;
+        }
+
+        $jpeg = ImageOptimizer::jpegCopyPath($path);
+
+        return Storage::disk('public')->exists($jpeg) ? self::for($jpeg) : self::for($path);
+    }
+
+    /**
      * Variante redimensionada gerada pelo ImageOptimizer
      * (works/1/cover-abc.webp -> works/1/cover-400-abc.webp), se existir.
      */

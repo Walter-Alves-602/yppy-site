@@ -60,6 +60,49 @@ final class ImageOptimizer
     }
 
     /**
+     * Cópia em JPEG de uma imagem já salva no disco, para prévias de link (og:image):
+     * WhatsApp e algumas redes não mostram WebP. Fundo branco onde houver transparência.
+     * Salva ao lado do original: works/1/cover-abc.webp -> works/1/cover-og-abc.jpg.
+     */
+    public function jpegCopy(string $path, int $maxWidth = 600): string
+    {
+        $target = self::jpegCopyPath($path);
+        $tmp = tempnam(sys_get_temp_dir(), 'og');
+        file_put_contents($tmp, $this->disk->get($path));
+
+        try {
+            $image = $this->load($tmp);
+            $width = imagesx($image);
+            $height = imagesy($image);
+            $scale = min(1, $maxWidth / $width);
+            $newWidth = max(1, (int) round($width * $scale));
+            $newHeight = max(1, (int) round($height * $scale));
+
+            $canvas = imagecreatetruecolor($newWidth, $newHeight);
+            imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
+            imagealphablending($canvas, true);
+            imagecopyresampled($canvas, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+            imagedestroy($image);
+
+            ob_start();
+            imagejpeg($canvas, null, 85);
+            $this->disk->put($target, (string) ob_get_clean());
+            imagedestroy($canvas);
+        } finally {
+            @unlink($tmp);
+        }
+
+        return $target;
+    }
+
+    public static function jpegCopyPath(string $path): string
+    {
+        return preg_match('/^(.*)-([0-9a-f]{10})\.webp$/', $path, $m)
+            ? "{$m[1]}-og-{$m[2]}.jpg"
+            : preg_replace('/\.\w+$/', '', $path).'-og.jpg';
+    }
+
+    /**
      * @return \GdImage
      */
     private function load(string $file)

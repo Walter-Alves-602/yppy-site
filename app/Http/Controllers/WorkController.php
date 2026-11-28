@@ -94,7 +94,7 @@ class WorkController extends Controller
         ])->withViewData(['seo' => new Seo(
             title: $work->seoTitle(),
             description: $work->seoDescription(),
-            image: $work->coverUrl(),
+            image: $work->shareImageUrl(),
             url: route('works.show', $work),
             type: 'book',
             index: $work->isPublished(),
