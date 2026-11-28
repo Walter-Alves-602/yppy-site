@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import florColorida from '../../images/brand/flor-colorida.svg';
 import logoBranco from '../../images/brand/logo-branco.svg';
 import logoPrincipal from '../../images/brand/logo-principal.svg';
+import DeveloperCredit from '@/components/public/DeveloperCredit.vue';
 import ThemeToggle from '@/components/public/ThemeToggle.vue';
 import { dashboard, home, login } from '@/routes';
 
@@ -179,6 +180,9 @@ const isCurrent = (href: string) => {
                         >Colabore</Link
                     >
                 </nav>
+            </div>
+            <div class="border-t border-site-border/60 px-4 py-4">
+                <DeveloperCredit />
             </div>
         </footer>
     </div>
