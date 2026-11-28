@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import AgeRatingBadge from '@/components/public/AgeRatingBadge.vue';
 import CommentList from '@/components/public/CommentList.vue';
 import type {
     CommentInteraction,
@@ -20,6 +21,9 @@ const props = defineProps<{
         isPublished: boolean;
         reviewStatus: string;
     };
+    rating: { value: string; label: string; reason: string | null } | null;
+    ageGate: boolean;
+    confirmAgeUrl: string;
     pages: {
         position: number;
         url: string | null;
@@ -124,7 +128,60 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         {{ chapter.title }}
     </h1>
 
-    <div v-if="!accepted" class="mx-auto max-w-xl px-4 py-12 text-center">
+    <!-- Classificação e justificativa sempre antes das páginas -->
+    <div v-if="rating" class="mx-auto max-w-4xl px-4 pb-6">
+        <div
+            class="flex items-start gap-3 rounded-2xl border border-site-border p-3"
+        >
+            <AgeRatingBadge :rating="rating.value" />
+            <div class="text-sm">
+                <p class="font-bold">
+                    {{
+                        rating.value === 'L'
+                            ? 'Classificação livre'
+                            : `Não recomendado para menores de ${rating.label}`
+                    }}
+                </p>
+                <p v-if="rating.reason" class="text-site-muted">
+                    {{ rating.reason }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 18+: confirmação de idade antes de carregar as páginas -->
+    <div v-if="ageGate" class="mx-auto max-w-xl px-4 py-12 text-center">
+        <div class="rounded-3xl bg-site-band p-8">
+            <AgeRatingBadge rating="18" class="mx-auto" />
+            <h2 class="mt-3 font-mono text-xl">Conteúdo para maiores de 18</h2>
+            <p class="mt-3">
+                Esta obra não é recomendada para menores de 18 anos. Para
+                continuar, confirme que você tem 18 anos ou mais.
+            </p>
+            <Form
+                :action="confirmAgeUrl"
+                method="post"
+                class="mt-6 flex flex-wrap justify-center gap-3"
+                #default="{ processing }"
+            >
+                <button
+                    type="submit"
+                    :disabled="processing"
+                    class="rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-site-fg hover:text-site-bg"
+                >
+                    Tenho 18 anos ou mais
+                </button>
+                <Link
+                    href="/leronline"
+                    class="rounded-full border-2 border-site-link px-6 py-3 font-bold text-site-link"
+                >
+                    Voltar ao catálogo
+                </Link>
+            </Form>
+        </div>
+    </div>
+
+    <div v-else-if="!accepted" class="mx-auto max-w-xl px-4 py-12 text-center">
         <div class="rounded-3xl bg-site-band p-8">
             <TriangleAlert
                 class="mx-auto size-10 text-yppy-laranja"

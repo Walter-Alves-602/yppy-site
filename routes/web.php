@@ -47,6 +47,8 @@ Route::middleware(['auth', 'verified', 'throttle:10,1'])->controller(ReaderInter
     Route::post('/leronline/{work:slug}/nota', 'rate')->name('works.rate');
 });
 
+Route::post('/confirmar-idade', [ChapterController::class, 'confirmAge'])->middleware('throttle:20,1')->name('age.confirm');
+
 Route::get('/contato', [ContactController::class, 'show'])->name('contact');
 Route::post('/contato', [ContactController::class, 'store'])
     ->middleware('throttle:5,1')

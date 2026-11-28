@@ -20,7 +20,7 @@ class PageController extends Controller
      * Endereços que já são do sistema: uma página com esse nome nunca apareceria
      * (as rotas reais vêm antes) e confundiria a equipe.
      */
-    public const RESERVED = ['admin', 'leronline', 'infantil', 'autores', 'escritores', 'ilustradores', 'generos', 'contato', 'login', 'logout', 'register', 'dashboard', 'settings',
+    public const RESERVED = ['admin', 'leronline', 'infantil', 'autores', 'escritores', 'ilustradores', 'generos', 'confirmar-idade', 'contato', 'login', 'logout', 'register', 'dashboard', 'settings',
         'forgot-password', 'reset-password', 'email', 'user', 'two-factor-challenge', 'storage', 'build', 'up'];
 
     public function index(): Response
