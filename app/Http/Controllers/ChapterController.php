@@ -7,6 +7,7 @@ use App\Models\Chapter;
 use App\Models\ChapterPage;
 use App\Models\Work;
 use App\Support\Curation;
+use App\Support\ReadingStats;
 use App\Support\Seo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,12 +55,9 @@ class ChapterController extends Controller
         // 18+ sem confirmação de idade: as páginas nem saem do servidor.
         $ageGate = $work->age_rating === '18' && ! $request->session()->get(self::ADULT_CONFIRMED);
 
-        // Leituras: conta uma vez por capítulo por sessão (recarregar não infla), só do conteúdo publicado.
-        $viewedKey = "viewed_chapters.{$chapter->id}";
-        if (! $ageGate && $chapter->isPublished() && ! $request->session()->has($viewedKey)) {
-            $request->session()->put($viewedKey, true);
-            $chapter->increment('views_count');
-            $work->increment('views_count');
+        // Leitura válida (regras em ReadingStats): total + agregado diário do ranking semanal.
+        if (! $ageGate) {
+            ReadingStats::record($request, $work, $chapter);
         }
 
         if (! $ageGate && ($user = $request->user())) {

@@ -7,6 +7,7 @@ import type { WorkCardData } from '@/components/public/WorkCard.vue';
 defineProps<{
     featured: WorkCardData[];
     popular: WorkCardData[];
+    popularPeriod: 'week' | 'all';
     latestChapters: {
         title: string;
         url: string;
@@ -176,7 +177,11 @@ const areas = [
                 id="mais-lidas"
                 class="font-mono text-2xl text-site-link sm:text-3xl"
             >
-                Mais lidas
+                {{
+                    popularPeriod === 'week'
+                        ? 'Mais lidas da semana'
+                        : 'Mais lidas'
+                }}
             </h2>
             <ul
                 class="mt-6 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6"

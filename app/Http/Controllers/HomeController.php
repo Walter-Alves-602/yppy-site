@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\WorkCardResource;
 use App\Models\Chapter;
 use App\Models\Work;
+use App\Support\ReadingStats;
 use App\Support\Seo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,9 +30,16 @@ class HomeController extends Controller
             ->limit(8)
             ->get();
 
+        // Mais lidas da semana; enquanto não houver histórico suficiente (3 obras), usa o total geral.
+        $weekly = ReadingStats::topWorks(days: 7, limit: 6)->load('style');
+        $popular = $weekly->count() >= 3
+            ? $weekly
+            : Work::published()->with('style')->orderByDesc('views_count')->limit(6)->get();
+
         return Inertia::render('public/Home', [
             'featured' => $cards($featured),
-            'popular' => $cards(Work::published()->with('style')->orderByDesc('views_count')->limit(6)->get()),
+            'popular' => $cards($popular),
+            'popularPeriod' => $weekly->count() >= 3 ? 'week' : 'all',
             'latestChapters' => $latestChapters->map(fn (Chapter $c) => [
                 'title' => $c->displayTitle(),
                 'url' => route('chapters.show', [$c->work, $c]),
