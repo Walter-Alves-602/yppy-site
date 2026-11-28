@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-11-27 01:19
+-- Gerado a partir de database/migrations em 2026-11-28 01:40
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -165,6 +165,19 @@ alter table `contact_messages` add constraint `contact_messages_user_id_foreign`
 alter table `contact_messages` add index `contact_messages_ip_hash_index`(`ip_hash`);
 alter table `contact_messages` add index `contact_messages_read_at_index`(`read_at`);
 
+-- 2026_11_28_000001_add_catalog_metadata_to_works
+create table `styles` (`id` bigint unsigned not null auto_increment primary key, `slug` varchar(255) not null, `name` varchar(255) not null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `styles` add unique `styles_slug_unique`(`slug`);
+alter table `styles` add unique `styles_name_unique`(`name`);
+insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-28 01:40:44', 'HQ', 'hq', '2026-11-28 01:40:44'), ('2026-11-28 01:40:44', 'Mangá', 'manga', '2026-11-28 01:40:44'), ('2026-11-28 01:40:44', 'Tirinha', 'tirinha', '2026-11-28 01:40:44'), ('2026-11-28 01:40:44', 'Webtoon', 'webtoon', '2026-11-28 01:40:44');
+alter table `works` add `style_id` bigint unsigned null after `status`;
+alter table `works` add constraint `works_style_id_foreign` foreign key (`style_id`) references `styles` (`id`) on delete set null;
+alter table `works` add `licensing` varchar(20) null after `style_id`;
+alter table `works` add `age_rating_reason` varchar(500) null after `age_rating`;
+alter table `works` add `is_kids` tinyint(1) not null default '0' after `age_rating_reason`;
+alter table `works` add index `works_licensing_index`(`licensing`);
+alter table `works` add index `works_is_kids_index`(`is_kids`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -178,6 +191,7 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_11_26_000004_create_community_tables', 1),
   ('2026_11_26_000005_create_site_tables', 1),
   ('2026_11_27_000001_add_curation_and_multiple_roles', 1),
-  ('2026_11_27_000002_create_contact_messages_table', 1);
+  ('2026_11_27_000002_create_contact_messages_table', 1),
+  ('2026_11_28_000001_add_catalog_metadata_to_works', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

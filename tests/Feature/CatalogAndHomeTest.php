@@ -73,8 +73,8 @@ class CatalogAndHomeTest extends TestCase
         Work::factory()->published()->create()->genres()->attach($used);
 
         $this->get('/leronline')->assertInertia(fn (Assert $page) => $page
-            ->has('genres', 1)
-            ->where('genres.0.slug', 'acao'));
+            ->has('options.genres', 1)
+            ->where('options.genres.0.slug', 'acao'));
     }
 
     public function test_filtered_catalog_is_not_indexed(): void

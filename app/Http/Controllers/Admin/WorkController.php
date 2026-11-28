@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ReviewStatus;
+use App\Enums\WorkLicensing;
 use App\Enums\WorkStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\WorkRequest;
 use App\Models\Creator;
 use App\Models\Genre;
+use App\Models\Style;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\Work;
@@ -85,6 +87,9 @@ class WorkController extends Controller
                 'review_status' => ReviewStatus::Draft,
                 'is_featured' => $data['is_featured'] ?? false,
                 'age_rating' => $data['age_rating'] ?? null,
+                'age_rating_reason' => $data['age_rating_reason'] ?? null,
+                'is_kids' => $data['is_kids'] ?? false,
+                'licensing' => $data['licensing'] ?? null,
             ])->save();
 
             $this->syncRelations($work, $data, $user);
@@ -119,12 +124,17 @@ class WorkController extends Controller
 
         DB::transaction(function () use ($work, $data, $user, $request) {
             $work->fill(collect($data)->only($work->getFillable())->except('age_rating')->all());
-            if ($user->isStaff() && filled($data['slug'] ?? null)) {
-                $work->slug = $data['slug'];
+            if ($user->isStaff()) {
+                if (filled($data['slug'] ?? null)) {
+                    $work->slug = $data['slug'];
+                }
+                $work->forceFill(['licensing' => $data['licensing'] ?? null]);
             }
             if ($user->isReviewer()) {
                 $work->forceFill([
                     'age_rating' => $data['age_rating'] ?? null,
+                    'age_rating_reason' => $data['age_rating_reason'] ?? null,
+                    'is_kids' => $data['is_kids'] ?? false,
                     'is_featured' => $data['is_featured'] ?? false,
                 ]);
             }
@@ -296,6 +306,10 @@ class WorkController extends Controller
                 'is_adult' => $work->is_adult,
                 'is_featured' => (bool) $work->is_featured,
                 'age_rating' => $work->age_rating,
+                'age_rating_reason' => $work->age_rating_reason,
+                'is_kids' => $work->is_kids,
+                'licensing' => $work->licensing?->value,
+                'style_id' => $work->style_id,
                 'seo_title' => $work->seo_title,
                 'seo_description' => $work->seo_description,
                 'cover' => $work->coverUrl(400),
@@ -315,6 +329,8 @@ class WorkController extends Controller
             'options' => [
                 'statuses' => collect(WorkStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()]),
                 'genres' => Genre::orderBy('name')->get(['id', 'name']),
+                'styles' => Style::orderBy('name')->get(['id', 'name']),
+                'licensings' => WorkLicensing::options(),
                 'tags' => Tag::orderBy('name')->get(['id', 'name']),
                 'creators' => Creator::orderBy('name')->get(['id', 'name']),
                 'creatorRoles' => collect(Creator::ROLES)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),

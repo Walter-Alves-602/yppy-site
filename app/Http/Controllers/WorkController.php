@@ -23,6 +23,7 @@ class WorkController extends Controller
         abort_unless(Gate::allows('view', $work), 404);
 
         $work->load([
+            'style',
             'creators',
             'genres',
             'tags',
@@ -48,7 +49,11 @@ class WorkController extends Controller
                 'status' => $work->status->value,
                 'statusLabel' => $work->status->label(),
                 'ageRating' => $work->age_rating,
+                'ageRatingReason' => $work->age_rating_reason,
+                'isKids' => $work->is_kids,
                 'isAdult' => $work->is_adult,
+                'style' => $work->style?->only('slug', 'name'),
+                'licensing' => $work->licensing ? ['value' => $work->licensing->value, 'label' => $work->licensing->label()] : null,
                 'releaseYear' => $work->release_year,
                 'views' => $work->views_count,
                 'ratingAvg' => $work->rating_avg,

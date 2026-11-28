@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\ReviewStatus;
+use App\Enums\WorkLicensing;
 use App\Enums\WorkStatus;
 use App\Models\Work;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -33,6 +34,7 @@ class WorkFactory extends Factory
             'review_status' => ReviewStatus::Approved,
             'reviewed_at' => now()->subDay(),
             'published_at' => now()->subDay(),
+            'licensing' => WorkLicensing::Independent,
         ]);
     }
 

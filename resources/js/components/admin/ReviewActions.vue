@@ -8,17 +8,27 @@ import { Label } from '@/components/ui/label';
 /*
  * Aprovar / recusar um item da curadoria.
  * - Recusar exige observação (o autor lê para ajustar).
- * - Com ageRatings, aprovar exige a classificação indicativa (obras).
+ * - Com classification (obras), aprovar exige classificação indicativa,
+ *   justificativa (exceto Livre) e vínculo; área infantil só com Livre.
  */
+type Option = { value: string; label: string };
+
 const props = defineProps<{
     approve: { action: string; method: 'post' };
     reject: { action: string; method: 'post' };
     idPrefix: string;
-    ageRatings?: { value: string; label: string }[];
-    currentAgeRating?: string | null;
+    classification?: {
+        ageRatings: Option[];
+        licensings: Option[];
+        ageRating: string | null;
+        reason: string | null;
+        isKids: boolean;
+        licensing: string | null;
+    };
 }>();
 
 const rejecting = ref(false);
+const ageRating = ref(props.classification?.ageRating ?? '');
 </script>
 
 <template>
@@ -29,30 +39,84 @@ const rejecting = ref(false);
             class="flex flex-wrap items-end gap-3"
             #default="{ errors, processing }"
         >
-            <div v-if="ageRatings" class="grid gap-1.5">
-                <Label :for="`${idPrefix}-rating`"
-                    >Classificação indicativa</Label
-                >
-                <select
-                    :id="`${idPrefix}-rating`"
-                    name="age_rating"
-                    required
-                    class="h-9 rounded-md border bg-background px-3 text-sm"
-                >
-                    <option value="" :selected="!currentAgeRating">
-                        Escolha...
-                    </option>
-                    <option
-                        v-for="r in ageRatings"
-                        :key="r.value"
-                        :value="r.value"
-                        :selected="currentAgeRating === r.value"
+            <template v-if="classification">
+                <div class="grid gap-1.5">
+                    <Label :for="`${idPrefix}-rating`"
+                        >Classificação indicativa</Label
                     >
-                        {{ r.label }}
-                    </option>
-                </select>
-                <InputError :message="errors.age_rating" />
-            </div>
+                    <select
+                        :id="`${idPrefix}-rating`"
+                        v-model="ageRating"
+                        name="age_rating"
+                        required
+                        class="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="">Escolha...</option>
+                        <option
+                            v-for="r in classification.ageRatings"
+                            :key="r.value"
+                            :value="r.value"
+                        >
+                            {{ r.label }}
+                        </option>
+                    </select>
+                    <InputError :message="errors.age_rating" />
+                </div>
+                <div class="grid gap-1.5">
+                    <Label :for="`${idPrefix}-licensing`">Vínculo</Label>
+                    <select
+                        :id="`${idPrefix}-licensing`"
+                        name="licensing"
+                        required
+                        class="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="" :selected="!classification.licensing">
+                            Escolha...
+                        </option>
+                        <option
+                            v-for="l in classification.licensings"
+                            :key="l.value"
+                            :value="l.value"
+                            :selected="classification.licensing === l.value"
+                        >
+                            {{ l.label }}
+                        </option>
+                    </select>
+                    <InputError :message="errors.licensing" />
+                </div>
+                <div class="grid w-full gap-1.5">
+                    <Label :for="`${idPrefix}-reason`">
+                        Justificativa da classificação
+                        <span
+                            v-if="ageRating === 'L'"
+                            class="font-normal text-muted-foreground"
+                            >(opcional em Livre)</span
+                        >
+                    </Label>
+                    <textarea
+                        :id="`${idPrefix}-reason`"
+                        name="age_rating_reason"
+                        rows="2"
+                        maxlength="500"
+                        :required="ageRating !== 'L'"
+                        placeholder="Ex.: violência moderada e linguagem imprópria."
+                        class="rounded-md border bg-background px-3 py-2 text-sm"
+                        :value="classification.reason ?? ''"
+                    />
+                    <InputError :message="errors.age_rating_reason" />
+                </div>
+                <label class="flex w-full items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        name="is_kids"
+                        value="1"
+                        :checked="classification.isKids"
+                        :disabled="ageRating !== 'L'"
+                    />
+                    Área infantil (só com classificação Livre)
+                </label>
+                <InputError :message="errors.is_kids" class="w-full" />
+            </template>
             <Button :disabled="processing">Aprovar</Button>
             <Button type="button" variant="outline" @click="rejecting = true">
                 Recusar...

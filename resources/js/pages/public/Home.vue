@@ -21,6 +21,24 @@ const formatDate = (iso: string | null) =>
               new Date(iso),
           )
         : '';
+
+const areas = [
+    {
+        title: 'Obras licenciadas',
+        text: 'Histórias publicadas em parceria com a Yppy.',
+        href: '/leronline?vinculo=licenciadas',
+    },
+    {
+        title: 'Produção independente',
+        text: 'Novos talentos selecionados pela curadoria da Yppy.',
+        href: '/leronline?vinculo=independentes',
+    },
+    {
+        title: 'Área infantil',
+        text: 'Quadrinhos com classificação livre para crianças.',
+        href: '/infantil',
+    },
+];
 </script>
 
 <template>
@@ -72,6 +90,25 @@ const formatDate = (iso: string | null) =>
     </section>
 
     <div class="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6">
+        <!-- Acesso direto às áreas do catálogo -->
+        <nav aria-label="Áreas do catálogo">
+            <ul class="grid gap-4 sm:grid-cols-3">
+                <li v-for="area in areas" :key="area.href">
+                    <Link
+                        :href="area.href"
+                        class="block h-full rounded-3xl border-2 border-site-border p-5 hover:border-site-link"
+                    >
+                        <span class="font-display text-2xl text-site-link">{{
+                            area.title
+                        }}</span>
+                        <span class="mt-1 block text-site-muted">{{
+                            area.text
+                        }}</span>
+                    </Link>
+                </li>
+            </ul>
+        </nav>
+
         <section v-if="latestChapters.length" aria-labelledby="novos-capitulos">
             <div class="flex items-baseline justify-between gap-4">
                 <h2

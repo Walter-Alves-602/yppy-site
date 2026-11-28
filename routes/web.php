@@ -25,6 +25,7 @@ Route::get('/', HomeController::class)->name('home');
 
 // Leitura: mesmas URLs do site antigo (WordPress/Madara) para não perder Google e links compartilhados.
 Route::get('/leronline', [CatalogController::class, 'index'])->name('catalog');
+Route::get('/infantil', [CatalogController::class, 'kids'])->name('catalog.kids');
 Route::get('/leronline/{work:slug}', [WorkController::class, 'show'])->name('works.show');
 Route::get('/leronline/{work:slug}/{chapter:slug}', [ChapterController::class, 'show'])
     ->scopeBindings()

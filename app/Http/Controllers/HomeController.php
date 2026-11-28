@@ -17,9 +17,9 @@ class HomeController extends Controller
         $cards = fn ($works) => WorkCardResource::collection($works)->resolve($request);
 
         // Destaques escolhidos pela equipe; sem nenhum marcado, mostra as mais bem avaliadas.
-        $featured = Work::published()->where('is_featured', true)->latest('published_at')->limit(6)->get();
+        $featured = Work::published()->with('style')->where('is_featured', true)->latest('published_at')->limit(6)->get();
         if ($featured->isEmpty()) {
-            $featured = Work::published()->where('rating_count', '>', 0)
+            $featured = Work::published()->with('style')->where('rating_count', '>', 0)
                 ->orderByDesc('rating_avg')->orderByDesc('rating_count')->limit(6)->get();
         }
 
@@ -31,7 +31,7 @@ class HomeController extends Controller
 
         return Inertia::render('public/Home', [
             'featured' => $cards($featured),
-            'popular' => $cards(Work::published()->orderByDesc('views_count')->limit(6)->get()),
+            'popular' => $cards(Work::published()->with('style')->orderByDesc('views_count')->limit(6)->get()),
             'latestChapters' => $latestChapters->map(fn (Chapter $c) => [
                 'title' => $c->displayTitle(),
                 'url' => route('chapters.show', [$c->work, $c]),

@@ -19,6 +19,7 @@ const menuOpen = ref(false);
 
 const nav = [
     { label: 'Ler online', href: '/leronline' },
+    { label: 'Infantil', href: '/infantil' },
     { label: 'Sobre nós', href: '/sobre' },
     { label: 'Contato', href: '/contato' },
 ];

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { BookOpen, Eye, Star } from '@lucide/vue';
+import AgeRatingBadge from '@/components/public/AgeRatingBadge.vue';
 import CommentList from '@/components/public/CommentList.vue';
 import type {
     CommentInteraction,
@@ -20,7 +21,11 @@ type Props = {
         status: string;
         statusLabel: string;
         ageRating: string | null;
+        ageRatingReason: string | null;
+        isKids: boolean;
         isAdult: boolean;
+        style: { slug: string; name: string } | null;
+        licensing: { value: string; label: string } | null;
         releaseYear: number | null;
         views: number;
         ratingAvg: number;
@@ -105,17 +110,15 @@ const credits = Object.values(
 
                 <div class="flex flex-col justify-center">
                     <p class="font-mono text-sm text-site-muted">
+                        <template v-if="work.style"
+                            >{{ work.style.name }} ·
+                        </template>
                         {{ work.statusLabel }}
                         <template v-if="work.releaseYear">
                             · {{ work.releaseYear }}</template
                         >
-                        <template v-if="work.ageRating">
-                            ·
-                            {{
-                                work.ageRating === 'L'
-                                    ? 'Livre'
-                                    : `${work.ageRating} anos`
-                            }}</template
+                        <template v-if="work.licensing">
+                            · {{ work.licensing.label }}</template
                         >
                     </p>
 
@@ -161,6 +164,31 @@ const credits = Object.values(
                             {{ tag.name }}
                         </li>
                     </ul>
+
+                    <div
+                        v-if="work.ageRating"
+                        class="mt-5 flex items-start gap-3 rounded-2xl border border-site-border p-3"
+                    >
+                        <AgeRatingBadge :rating="work.ageRating" />
+                        <div class="text-sm">
+                            <p class="font-bold">
+                                {{
+                                    work.ageRating === 'L'
+                                        ? 'Classificação livre'
+                                        : `Não recomendado para menores de ${work.ageRating} anos`
+                                }}
+                                <template v-if="work.isKids">
+                                    · Área infantil</template
+                                >
+                            </p>
+                            <p
+                                v-if="work.ageRatingReason"
+                                class="text-site-muted"
+                            >
+                                {{ work.ageRatingReason }}
+                            </p>
+                        </div>
+                    </div>
 
                     <dl
                         class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-site-muted"

@@ -27,6 +27,10 @@ const props = defineProps<{
         is_adult: boolean;
         is_featured: boolean;
         age_rating: string | null;
+        age_rating_reason: string | null;
+        is_kids: boolean;
+        licensing: string | null;
+        style_id: number | null;
         seo_title: string | null;
         seo_description: string | null;
         cover: string | null;
@@ -43,6 +47,8 @@ const props = defineProps<{
     options: {
         statuses: Option[];
         genres: Named[];
+        styles: Named[];
+        licensings: Option[];
         tags: Named[];
         creators: Named[];
         creatorRoles: Option[];
@@ -66,6 +72,9 @@ defineOptions({
         ],
     },
 });
+
+// Área infantil só com classificação Livre.
+const ageRating = ref(props.work?.age_rating ?? '');
 
 const isEdit = computed(() => props.work !== null);
 const formAction = computed(() =>
@@ -341,7 +350,26 @@ const remove = () => {
                 class="space-y-4 rounded-2xl border p-5 disabled:opacity-60"
                 :disabled="!!permissions.proposesRevision"
             >
-                <legend class="px-1 font-bold">Gêneros e tags</legend>
+                <legend class="px-1 font-bold">Estilo, gêneros e tags</legend>
+                <div class="grid max-w-xs gap-2">
+                    <Label for="style_id">Estilo</Label>
+                    <select
+                        id="style_id"
+                        name="style_id"
+                        class="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="">Não definido</option>
+                        <option
+                            v-for="st in options.styles"
+                            :key="st.id"
+                            :value="st.id"
+                            :selected="work?.style_id === st.id"
+                        >
+                            {{ st.name }}
+                        </option>
+                    </select>
+                    <InputError :message="errors.style_id" />
+                </div>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <label
                         v-for="g in options.genres"
@@ -526,6 +554,7 @@ const remove = () => {
                         <Label for="age_rating">Classificação indicativa</Label>
                         <select
                             id="age_rating"
+                            v-model="ageRating"
                             name="age_rating"
                             class="h-9 rounded-md border bg-background px-3 text-sm"
                         >
@@ -534,7 +563,6 @@ const remove = () => {
                                 v-for="r in options.ageRatings"
                                 :key="r.value"
                                 :value="r.value"
-                                :selected="work?.age_rating === r.value"
                             >
                                 {{ r.label }}
                             </option>
@@ -553,6 +581,43 @@ const remove = () => {
                         Destaque na página inicial
                     </label>
                 </div>
+                <div class="grid gap-2">
+                    <Label for="age_rating_reason">
+                        Justificativa da classificação
+                    </Label>
+                    <textarea
+                        id="age_rating_reason"
+                        name="age_rating_reason"
+                        rows="2"
+                        maxlength="500"
+                        placeholder="Ex.: violência moderada e linguagem imprópria."
+                        class="rounded-md border bg-background px-3 py-2 text-sm"
+                        :value="work?.age_rating_reason ?? ''"
+                    />
+                    <p class="text-sm text-muted-foreground">
+                        Aparece para o leitor antes do conteúdo. Obrigatória
+                        para publicar, exceto em "Livre".
+                    </p>
+                    <InputError :message="errors.age_rating_reason" />
+                </div>
+                <label class="flex items-start gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        name="is_kids"
+                        value="1"
+                        :checked="work?.is_kids"
+                        :disabled="ageRating !== 'L'"
+                        class="mt-0.5"
+                    />
+                    <span>
+                        Área infantil
+                        <span class="block text-muted-foreground">
+                            Só para obras com classificação Livre pensadas para
+                            crianças.
+                        </span>
+                    </span>
+                </label>
+                <InputError :message="errors.is_kids" />
             </section>
 
             <!-- Só equipe -->
@@ -560,7 +625,26 @@ const remove = () => {
                 v-if="permissions.staff"
                 class="space-y-4 rounded-2xl border p-5"
             >
-                <h2 class="font-bold">Endereço e SEO</h2>
+                <h2 class="font-bold">Vínculo, endereço e SEO</h2>
+                <div class="grid max-w-xs gap-2">
+                    <Label for="licensing">Vínculo com a Yppy</Label>
+                    <select
+                        id="licensing"
+                        name="licensing"
+                        class="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="">Não informado</option>
+                        <option
+                            v-for="l in options.licensings"
+                            :key="l.value"
+                            :value="l.value"
+                            :selected="work?.licensing === l.value"
+                        >
+                            {{ l.label }}
+                        </option>
+                    </select>
+                    <InputError :message="errors.licensing" />
+                </div>
                 <div class="grid gap-2">
                     <Label for="slug">Endereço</Label>
                     <div class="flex items-center gap-1 text-sm">

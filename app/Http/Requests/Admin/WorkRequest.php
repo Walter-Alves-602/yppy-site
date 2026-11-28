@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\WorkLicensing;
 use App\Enums\WorkStatus;
 use App\Models\Creator;
 use App\Models\Work;
@@ -13,8 +14,8 @@ use Illuminate\Validation\Rule;
 /**
  * Cadastro/edição de obra no painel. Os campos aceitos dependem do perfil:
  * - todos (autor incluso): dados da obra, gêneros, produtores, links, capa;
- * - equipe: endereço (slug) e SEO;
- * - curador/admin: classificação indicativa e destaque na home.
+ * - equipe: endereço (slug), SEO e vínculo (licenciada x independente);
+ * - curador/admin: classificação indicativa, justificativa, área infantil e destaque na home.
  * Campos sem permissão são descartados em validated(), mesmo se forem enviados.
  */
 class WorkRequest extends FormRequest
@@ -43,6 +44,7 @@ class WorkRequest extends FormRequest
             'status' => ['required', Rule::enum(WorkStatus::class)],
             'release_year' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
             'is_adult' => ['boolean'],
+            'style_id' => ['nullable', 'integer', 'exists:styles,id'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
             'genres' => ['array'],
             'genres.*' => ['integer', 'exists:genres,id'],
@@ -63,10 +65,14 @@ class WorkRequest extends FormRequest
             ];
             $rules['seo_title'] = ['nullable', 'string', 'max:255'];
             $rules['seo_description'] = ['nullable', 'string', 'max:320'];
+            // Obra publicada sempre mostra o vínculo: não pode voltar a ficar em branco.
+            $rules['licensing'] = [$work instanceof Work && $work->isPublished() ? 'required' : 'nullable', Rule::enum(WorkLicensing::class)];
         }
 
         if ($user->isReviewer()) {
-            $rules['age_rating'] = ['nullable', Rule::in(array_keys(Curation::AGE_RATINGS))];
+            // Obra já publicada não pode ficar sem classificação/justificativa.
+            $published = $work instanceof Work && $work->isPublished();
+            $rules = Curation::classificationRules($published, $this->input('age_rating')) + $rules;
             $rules['is_featured'] = ['boolean'];
         }
 
@@ -83,11 +89,19 @@ class WorkRequest extends FormRequest
             'cover' => 'capa',
             'slug' => 'endereço',
             'age_rating' => 'classificação indicativa',
+            'age_rating_reason' => 'justificativa da classificação',
+            'style_id' => 'estilo',
+            'licensing' => 'vínculo',
             'creators.*.id' => 'produtor',
             'creators.*.role' => 'função',
             'links.*.label' => 'nome do link',
             'links.*.url' => 'endereço do link',
         ];
+    }
+
+    public function messages(): array
+    {
+        return Curation::CLASSIFICATION_MESSAGES;
     }
 
     public function withValidator(Validator $validator): void
@@ -112,6 +126,7 @@ class WorkRequest extends FormRequest
         $this->merge([
             'is_adult' => $this->boolean('is_adult'),
             'is_featured' => $this->boolean('is_featured'),
+            'is_kids' => $this->boolean('is_kids'),
             'genres' => array_values(array_filter((array) $this->input('genres', []))),
             'tags' => array_values(array_filter((array) $this->input('tags', []))),
             'creators' => array_values((array) $this->input('creators', [])),

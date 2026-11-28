@@ -12,13 +12,16 @@ defineOptions({
     layout: {
         breadcrumbs: [
             { title: 'Painel', href: DashboardController() },
-            { title: 'Gêneros e tags', href: TaxonomyController.index() },
+            {
+                title: 'Gêneros, tags e estilos',
+                href: TaxonomyController.index(),
+            },
         ],
     },
 });
 
 type Item = { id: number; name: string; slug: string; works: number };
-defineProps<{ genres: Item[]; tags: Item[] }>();
+defineProps<{ genres: Item[]; tags: Item[]; styles: Item[] }>();
 
 const groups = [
     {
@@ -26,12 +29,21 @@ const groups = [
         type: 'generos',
         title: 'Gêneros',
         hint: 'Aparecem nas obras e no filtro do catálogo.',
+        placeholder: 'Novo gênero',
     },
     {
         key: 'tags',
         type: 'tags',
         title: 'Tags',
         hint: 'Marcações extras, como avisos de conteúdo (ex.: Gore).',
+        placeholder: 'Nova tag',
+    },
+    {
+        key: 'styles',
+        type: 'estilos',
+        title: 'Estilos',
+        hint: 'Formato da obra (ex.: HQ, mangá, tirinha). Cada obra tem um.',
+        placeholder: 'Novo estilo',
     },
 ] as const;
 
@@ -48,9 +60,9 @@ const remove = (type: string, item: Item) => {
 </script>
 
 <template>
-    <Head title="Gêneros e tags" />
+    <Head title="Gêneros, tags e estilos" />
 
-    <div class="grid max-w-5xl gap-8 p-4 md:p-6 lg:grid-cols-2">
+    <div class="grid max-w-7xl gap-8 p-4 md:p-6 lg:grid-cols-3">
         <section v-for="g in groups" :key="g.key" class="space-y-4">
             <Heading :title="g.title" :description="g.hint" />
 
@@ -63,7 +75,7 @@ const remove = (type: string, item: Item) => {
                 <div class="flex-1">
                     <Input
                         name="name"
-                        :placeholder="`Novo ${g.key === 'genres' ? 'gênero' : 'tag'}`"
+                        :placeholder="g.placeholder"
                         maxlength="60"
                         required
                         :aria-label="`Nome do novo item em ${g.title}`"

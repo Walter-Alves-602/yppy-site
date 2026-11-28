@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Genre;
+use App\Models\Style;
 use App\Models\Tag;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -14,11 +15,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Gêneros e tags (equipe). Mesma tela para os dois.
+ * Gêneros, tags e estilos (equipe). Mesma tela para os três.
  */
 class TaxonomyController extends Controller
 {
-    private const MODELS = ['generos' => Genre::class, 'tags' => Tag::class];
+    private const MODELS = ['generos' => Genre::class, 'tags' => Tag::class, 'estilos' => Style::class];
 
     public function index(): Response
     {
@@ -28,6 +29,7 @@ class TaxonomyController extends Controller
         return Inertia::render('admin/taxonomies/Index', [
             'genres' => $list(Genre::class),
             'tags' => $list(Tag::class),
+            'styles' => $list(Style::class),
         ]);
     }
 
@@ -59,7 +61,10 @@ class TaxonomyController extends Controller
     public function destroy(string $type, int $id): RedirectResponse
     {
         $item = $this->model($type)::findOrFail($id);
-        $item->works()->detach();
+        // Estilo é uma coluna da obra (um por obra); gênero e tag são listas.
+        $item instanceof Style
+            ? $item->works()->withTrashed()->update(['style_id' => null])
+            : $item->works()->detach();
         $item->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$item->name}\" removido das obras e apagado."]);
@@ -68,7 +73,7 @@ class TaxonomyController extends Controller
     }
 
     /**
-     * @return class-string<Genre|Tag>
+     * @return class-string<Genre|Tag|Style>
      */
     private function model(string $type): string
     {

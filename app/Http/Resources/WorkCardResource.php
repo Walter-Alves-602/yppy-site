@@ -22,6 +22,8 @@ class WorkCardResource extends JsonResource
             'cover' => $this->coverUrl(400),
             'status' => $this->status->value,
             'statusLabel' => $this->status->label(),
+            'ageRating' => $this->age_rating,
+            'style' => $this->relationLoaded('style') ? $this->style?->name : null,
             'ratingAvg' => $this->rating_avg,
             'ratingCount' => $this->rating_count,
         ];

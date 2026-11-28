@@ -6,8 +6,22 @@ import WorkCard from '@/components/public/WorkCard.vue';
 import type { WorkCardData } from '@/components/public/WorkCard.vue';
 
 type Option = { value: string; label: string };
+type Named = { slug: string; name: string };
+type Filters = {
+    q: string;
+    vinculo: string;
+    estilo: string;
+    genero: string;
+    tag: string;
+    classificacao: string;
+    autor: string;
+    status: string;
+    ordem: string;
+};
 
 const props = defineProps<{
+    area: 'catalog' | 'kids';
+    baseUrl: string;
     works: WorkCardData[];
     pagination: {
         currentPage: number;
@@ -16,15 +30,79 @@ const props = defineProps<{
         previousUrl: string | null;
         nextUrl: string | null;
     };
-    filters: { q: string; genero: string; status: string; ordem: string };
-    genres: { slug: string; name: string }[];
-    statuses: Option[];
-    sorts: Option[];
+    filters: Filters;
+    options: {
+        licensings: Option[];
+        styles: Named[];
+        genres: Named[];
+        tags: Named[];
+        creators: Named[];
+        ratings: Option[];
+        statuses: Option[];
+        sorts: Option[];
+    };
 }>();
 
-const form = reactive({ ...props.filters });
+const isKids = computed(() => props.area === 'kids');
+const form = reactive<Filters>({ ...props.filters });
 
-const hasFilters = computed(() => !!(form.q || form.genero || form.status));
+const named = (items: Named[]): Option[] =>
+    items.map((o) => ({ value: o.slug, label: o.name }));
+
+// Filtros em selects (a busca e o vínculo têm controles próprios).
+const selects = computed(() => {
+    const all: {
+        key: keyof Filters;
+        label: string;
+        empty: string;
+        items: Option[];
+    }[] = [
+        {
+            key: 'estilo',
+            label: 'Estilo',
+            empty: 'Todos os estilos',
+            items: named(props.options.styles),
+        },
+        {
+            key: 'genero',
+            label: 'Gênero',
+            empty: 'Todos os gêneros',
+            items: named(props.options.genres),
+        },
+        {
+            key: 'tag',
+            label: 'Tag',
+            empty: 'Todas as tags',
+            items: named(props.options.tags),
+        },
+        {
+            key: 'classificacao',
+            label: 'Classificação',
+            empty: 'Qualquer classificação',
+            items: props.options.ratings,
+        },
+        {
+            key: 'autor',
+            label: 'Autoria',
+            empty: 'Todos os autores',
+            items: named(props.options.creators),
+        },
+        {
+            key: 'status',
+            label: 'Situação',
+            empty: 'Qualquer situação',
+            items: props.options.statuses,
+        },
+    ];
+
+    return all.filter((f) => f.items.length);
+});
+
+const hasFilters = computed(() =>
+    Object.entries(form).some(
+        ([key, value]) => key !== 'ordem' && value !== '',
+    ),
+);
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -37,7 +115,7 @@ const apply = () => {
         ),
     );
 
-    router.get('/leronline', query, {
+    router.get(props.baseUrl, query, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -45,7 +123,10 @@ const apply = () => {
 };
 
 watch(
-    () => [form.genero, form.status, form.ordem],
+    () =>
+        Object.entries(form)
+            .filter(([key]) => key !== 'q')
+            .map(([, value]) => value),
     () => apply(),
 );
 
@@ -58,30 +139,67 @@ watch(
 );
 
 const clear = () => {
-    Object.assign(form, { q: '', genero: '', status: '' });
+    for (const key of Object.keys(form) as (keyof Filters)[]) {
+        if (key !== 'ordem') {
+            form[key] = '';
+        }
+    }
 };
+
+const sections = computed(() => [
+    { value: '', label: 'Todas' },
+    ...props.options.licensings,
+]);
 </script>
 
 <template>
-    <Head title="Ler online" />
+    <Head :title="isKids ? 'Área infantil' : 'Ler online'" />
 
     <div class="bg-site-band">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
             <h1 class="font-display text-4xl text-site-link sm:text-5xl">
-                Ler online
+                {{ isKids ? 'Área infantil' : 'Ler online' }}
             </h1>
             <p class="mt-2 max-w-2xl text-lg">
-                Histórias autorais de novos e experientes talentos, para ler de
-                graça.
+                {{
+                    isKids
+                        ? 'Quadrinhos com classificação livre, pensados para crianças.'
+                        : 'Histórias autorais de novos e experientes talentos, para ler de graça.'
+                }}
             </p>
 
+            <!-- Seções pelo vínculo com a Yppy -->
+            <div
+                v-if="!isKids"
+                class="mt-6 flex flex-wrap gap-2"
+                role="radiogroup"
+                aria-label="Seção do catálogo"
+            >
+                <button
+                    v-for="section in sections"
+                    :key="section.value"
+                    type="button"
+                    role="radio"
+                    :aria-checked="form.vinculo === section.value"
+                    :class="[
+                        'rounded-full border-2 px-5 py-2 font-bold',
+                        form.vinculo === section.value
+                            ? 'border-yppy-roxo bg-yppy-roxo text-white'
+                            : 'border-site-link text-site-link hover:bg-site-bg',
+                    ]"
+                    @click="form.vinculo = section.value"
+                >
+                    {{ section.label }}
+                </button>
+            </div>
+
             <form
-                class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]"
+                class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 role="search"
                 @submit.prevent="apply"
             >
-                <label class="relative block">
-                    <span class="sr-only">Buscar por título</span>
+                <label class="relative block sm:col-span-2">
+                    <span class="sr-only">Buscar por título ou autor</span>
                     <Search
                         class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-site-muted"
                         aria-hidden="true"
@@ -89,42 +207,25 @@ const clear = () => {
                     <input
                         v-model="form.q"
                         type="search"
-                        placeholder="Buscar por título"
+                        placeholder="Buscar por título ou autor"
                         maxlength="100"
                         class="w-full rounded-full border border-site-border bg-site-bg py-2.5 pr-4 pl-11"
                     />
                 </label>
 
-                <label>
-                    <span class="sr-only">Gênero</span>
+                <label v-for="f in selects" :key="f.key">
+                    <span class="sr-only">{{ f.label }}</span>
                     <select
-                        v-model="form.genero"
+                        v-model="form[f.key]"
                         class="w-full rounded-full border border-site-border bg-site-bg px-4 py-2.5"
                     >
-                        <option value="">Todos os gêneros</option>
+                        <option value="">{{ f.empty }}</option>
                         <option
-                            v-for="g in genres"
-                            :key="g.slug"
-                            :value="g.slug"
+                            v-for="item in f.items"
+                            :key="item.value"
+                            :value="item.value"
                         >
-                            {{ g.name }}
-                        </option>
-                    </select>
-                </label>
-
-                <label>
-                    <span class="sr-only">Situação</span>
-                    <select
-                        v-model="form.status"
-                        class="w-full rounded-full border border-site-border bg-site-bg px-4 py-2.5"
-                    >
-                        <option value="">Qualquer situação</option>
-                        <option
-                            v-for="s in statuses"
-                            :key="s.value"
-                            :value="s.value"
-                        >
-                            {{ s.label }}
+                            {{ item.label }}
                         </option>
                     </select>
                 </label>
@@ -136,11 +237,11 @@ const clear = () => {
                         class="w-full rounded-full border border-site-border bg-site-bg px-4 py-2.5"
                     >
                         <option
-                            v-for="s in sorts"
-                            :key="s.value"
-                            :value="s.value"
+                            v-for="o in options.sorts"
+                            :key="o.value"
+                            :value="o.value"
                         >
-                            {{ s.label }}
+                            {{ o.label }}
                         </option>
                     </select>
                 </label>
@@ -168,7 +269,24 @@ const clear = () => {
             v-if="!works.length"
             class="mt-10 rounded-3xl bg-site-card p-10 text-center"
         >
-            <p class="text-lg">Nenhuma obra encontrada com esses filtros.</p>
+            <p class="text-lg">
+                {{
+                    hasFilters
+                        ? 'Nenhuma obra encontrada com esses filtros.'
+                        : 'Ainda não há obras nesta área.'
+                }}
+            </p>
+            <p v-if="hasFilters" class="mt-2 text-site-muted">
+                Tente tirar algum filtro ou buscar por outro termo.
+            </p>
+            <button
+                v-if="hasFilters"
+                type="button"
+                class="mt-5 rounded-full bg-yppy-roxo px-6 py-2.5 font-bold text-white hover:bg-site-fg hover:text-site-bg"
+                @click="clear"
+            >
+                Limpar filtros
+            </button>
         </div>
 
         <ul

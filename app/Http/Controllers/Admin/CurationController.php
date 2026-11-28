@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ReviewStatus;
+use App\Enums\WorkLicensing;
 use App\Http\Controllers\Controller;
 use App\Models\AuthorApplication;
 use App\Models\Chapter;
@@ -38,6 +39,9 @@ class CurationController extends Controller
                     'synopsis' => str($w->synopsis)->limit(280)->toString(),
                     'isAdult' => $w->is_adult,
                     'ageRating' => $w->age_rating,
+                    'ageRatingReason' => $w->age_rating_reason,
+                    'isKids' => $w->is_kids,
+                    'licensing' => $w->licensing?->value,
                     'submittedBy' => $w->createdBy?->name,
                     'submittedAt' => $w->submitted_at?->toIso8601String(),
                     'previewUrl' => route('works.show', $w),
@@ -75,19 +79,25 @@ class CurationController extends Controller
                     'createdAt' => $a->created_at?->toIso8601String(),
                 ]),
             'ageRatings' => collect(Curation::AGE_RATINGS)->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values(),
+            'licensings' => WorkLicensing::options(),
         ]);
     }
 
     public function approveWork(Request $request, Work $work): RedirectResponse
     {
         Gate::authorize('review', $work);
-        $data = $request->validate([
-            // Classificação indicativa: responsabilidade do curador, obrigatória para publicar.
-            'age_rating' => ['required', Rule::in(array_keys(Curation::AGE_RATINGS))],
+        // Classificação indicativa, justificativa e vínculo: responsabilidade da curadoria, obrigatórios para publicar.
+        $data = $request->validate(Curation::classificationRules(true, $request->input('age_rating')) + [
+            'licensing' => ['required', Rule::enum(WorkLicensing::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
-        ], ['age_rating.required' => 'Defina a classificação indicativa para aprovar a obra.']);
+        ], Curation::CLASSIFICATION_MESSAGES);
 
-        $work->forceFill(['age_rating' => $data['age_rating']]);
+        $work->forceFill([
+            'age_rating' => $data['age_rating'],
+            'age_rating_reason' => $data['age_rating_reason'] ?? null,
+            'is_kids' => (bool) ($data['is_kids'] ?? false),
+            'licensing' => $data['licensing'],
+        ]);
         $work->approve($request->user(), $data['notes'] ?? null);
 
         return $this->done("\"{$work->title}\" aprovada e publicada.");

@@ -118,7 +118,9 @@ class WorksPanelTest extends TestCase
         $this->actingAs($curator)->post("/admin/curadoria/obras/{$work->id}/aprovar")->assertSessionHasErrors('age_rating');
         $this->assertSame(ReviewStatus::Pending, $work->fresh()->review_status);
 
-        $this->actingAs($curator)->post("/admin/curadoria/obras/{$work->id}/aprovar", ['age_rating' => '14'])->assertSessionHasNoErrors();
+        $this->actingAs($curator)->post("/admin/curadoria/obras/{$work->id}/aprovar", [
+            'age_rating' => '14', 'age_rating_reason' => 'Violência moderada.', 'licensing' => 'licensed',
+        ])->assertSessionHasNoErrors();
 
         $work->refresh();
         $this->assertTrue($work->isPublished());

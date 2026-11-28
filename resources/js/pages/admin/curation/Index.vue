@@ -25,6 +25,9 @@ defineProps<{
         synopsis: string;
         isAdult: boolean;
         ageRating: string | null;
+        ageRatingReason: string | null;
+        isKids: boolean;
+        licensing: string | null;
         submittedBy: string | null;
         submittedAt: string | null;
         previewUrl: string;
@@ -59,6 +62,7 @@ defineProps<{
         createdAt: string | null;
     }[];
     ageRatings: Option[];
+    licensings: Option[];
 }>();
 
 const fieldLabels: Record<string, string> = {
@@ -154,8 +158,14 @@ const when = (iso: string | null) =>
                             :reject="
                                 CurationController.rejectWork.form(work.id)
                             "
-                            :age-ratings="ageRatings"
-                            :current-age-rating="work.ageRating"
+                            :classification="{
+                                ageRatings,
+                                licensings,
+                                ageRating: work.ageRating,
+                                reason: work.ageRatingReason,
+                                isKids: work.isKids,
+                                licensing: work.licensing,
+                            }"
                         />
                     </div>
                 </li>

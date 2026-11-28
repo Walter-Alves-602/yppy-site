@@ -84,7 +84,7 @@ const mainNavItems = computed<NavItem[]>(() => {
                 icon: UserRound,
             },
             {
-                title: 'Gêneros e tags',
+                title: 'Gêneros, tags e estilos',
                 href: TaxonomyController.index(),
                 icon: Tags,
             },

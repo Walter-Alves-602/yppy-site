@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\WorkLicensing;
 use App\Enums\WorkStatus;
 use App\Models\Concerns\HasCuration;
 use App\Support\Media\MediaUrl;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Obra (quadrinho). Aparece no site só depois de aprovada pela curadoria.
+ * licensing, age_rating_reason e is_kids não são preenchíveis em massa: só equipe/curadoria definem.
  *
  * @property int $id
  * @property string $slug
@@ -26,7 +28,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property ?string $cover_path
  */
 #[Fillable([
-    'slug', 'title', 'alternative_title', 'synopsis', 'cover_path', 'banner_path', 'status',
+    'slug', 'title', 'alternative_title', 'synopsis', 'cover_path', 'banner_path', 'status', 'style_id',
     'age_rating', 'is_adult', 'release_year', 'seo_title', 'seo_description',
 ])]
 class Work extends Model
@@ -38,7 +40,9 @@ class Work extends Model
     {
         return [
             'status' => WorkStatus::class,
+            'licensing' => WorkLicensing::class,
             'is_adult' => 'boolean',
+            'is_kids' => 'boolean',
             'is_featured' => 'boolean',
             'release_year' => 'integer',
             'views_count' => 'integer',
@@ -59,6 +63,14 @@ class Work extends Model
     public function chapters(): HasMany
     {
         return $this->hasMany(Chapter::class)->orderBy('position');
+    }
+
+    /**
+     * @return BelongsTo<Style, $this>
+     */
+    public function style(): BelongsTo
+    {
+        return $this->belongsTo(Style::class);
     }
 
     /**
