@@ -8,15 +8,18 @@ use App\Models\CommentReport;
 use App\Models\Work;
 use App\Notifications\CommentReported;
 use App\Support\IpHash;
+use App\Support\Pollen;
 use App\Support\TeamMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Comentários e notas de leitores logados (e-mail confirmado).
+ * Comentários, notas e curtidas de leitores logados (e-mail confirmado).
  * Só em conteúdo publicado. Comentário com link vai para moderação.
+ * Curtir e comentar geram Pólen (regras em App\Support\Pollen).
  */
 class ReaderInteractionController extends Controller
 {
@@ -40,6 +43,7 @@ class ReaderInteractionController extends Controller
         abort_unless($comment->user_id !== null && $comment->user_id === $request->user()->id, 403);
 
         $comment->delete();
+        Pollen::reverse($comment);
 
         return back();
     }
@@ -76,6 +80,27 @@ class ReaderInteractionController extends Controller
         }
 
         Inertia::flash('reported', $comment->id);
+
+        return back();
+    }
+
+    /**
+     * Curtir / descurtir um capítulo. A 1ª curtida gera Pólen (descurtir e curtir de novo não gera outra vez).
+     */
+    public function like(Request $request, Work $work, Chapter $chapter): RedirectResponse
+    {
+        abort_unless($work->isPublished() && $chapter->isPublished(), 404);
+        $user = $request->user();
+
+        $liked = DB::table('chapter_likes')->where('user_id', $user->id)->where('chapter_id', $chapter->id);
+        if ($liked->exists()) {
+            $liked->delete();
+
+            return back();
+        }
+
+        DB::table('chapter_likes')->insertOrIgnore(['user_id' => $user->id, 'chapter_id' => $chapter->id, 'created_at' => now()]);
+        $this->flashPollen(Pollen::reward('like', $user, $work, $chapter, "{$user->id}:{$chapter->id}"));
 
         return back();
     }
@@ -122,7 +147,15 @@ class ReaderInteractionController extends Controller
         ])->save();
 
         Inertia::flash('commented', $hasLink ? 'pending' : 'approved');
+        $this->flashPollen(Pollen::rewardComment($comment));
 
         return back();
+    }
+
+    private function flashPollen(int $amount): void
+    {
+        if ($amount > 0) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => "+{$amount} Pólen na sua carteira!"]);
+        }
     }
 }

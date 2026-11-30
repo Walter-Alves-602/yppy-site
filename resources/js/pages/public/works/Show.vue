@@ -9,6 +9,7 @@ import type {
 } from '@/components/public/CommentList.vue';
 import RatingInput from '@/components/public/RatingInput.vue';
 import ReviewBanner from '@/components/public/ReviewBanner.vue';
+import ShareButton from '@/components/public/ShareButton.vue';
 
 type Props = {
     work: {
@@ -56,6 +57,8 @@ type Props = {
         rateUrl: string;
         myRating: number | null;
     };
+    shareUrl: string | null;
+    claimableCreators: { name: string; url: string }[];
 };
 
 const props = defineProps<Props>();
@@ -263,6 +266,31 @@ const credits = Object.values(
                             Ler do início
                         </Link>
                     </div>
+
+                    <div v-if="shareUrl" class="mt-5">
+                        <ShareButton
+                            :url="shareUrl"
+                            :title="work.title"
+                            :logged-in="!interaction.isGuest"
+                        />
+                    </div>
+
+                    <p
+                        v-if="claimableCreators.length"
+                        class="mt-5 text-sm text-site-muted"
+                    >
+                        É autor desta obra? Reivindique a autoria:
+                        <template
+                            v-for="(c, i) in claimableCreators"
+                            :key="c.url"
+                            ><template v-if="i">, </template
+                            ><Link
+                                :href="c.url"
+                                class="text-site-link underline underline-offset-4"
+                                >{{ c.name }}</Link
+                            ></template
+                        >
+                    </p>
                 </div>
             </div>
         </div>

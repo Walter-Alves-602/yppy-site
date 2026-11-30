@@ -7,6 +7,7 @@ use App\Models\Creator;
 use App\Models\User;
 use App\Support\Media\ImageOptimizer;
 use App\Support\Media\PageImageRule;
+use App\Support\Pollen;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -156,12 +157,19 @@ class CreatorController extends Controller
                 ->store($file->getRealPath(), "creators/{$creator->id}/photo", 800, [200])['path'];
         }
 
+        $linkedNow = false;
         if (array_key_exists('account_email', $data)) {
             $userId = filled($data['account_email']) ? User::where('email', $data['account_email'])->value('id') : null;
+            $linkedNow = $userId !== null && $creator->user_id !== $userId;
             $creator->user_id = $userId;
         }
 
         $creator->save();
+
+        // Ligado a uma conta pelo admin: o Pólen reservado vai para ela (retroativo).
+        if ($linkedNow && ($owner = User::whereKey($creator->user_id)->first())) {
+            Pollen::transferReserved($creator, $owner);
+        }
     }
 
     /**

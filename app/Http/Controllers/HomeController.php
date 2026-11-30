@@ -30,16 +30,16 @@ class HomeController extends Controller
             ->limit(8)
             ->get();
 
-        // Mais lidas da semana; enquanto não houver histórico suficiente (3 obras), usa o total geral.
-        $weekly = ReadingStats::topWorks(days: 7, limit: 6)->load('style');
-        $popular = $weekly->count() >= 3
-            ? $weekly
+        // Mais lidas dos últimos 30 dias (decisão da CEO: no Brasil a publicação é mais lenta); sem histórico suficiente (3 obras), usa o total geral.
+        $monthly = ReadingStats::topWorks(days: ReadingStats::RANKING_DAYS, limit: 6)->load('style');
+        $popular = $monthly->count() >= 3
+            ? $monthly
             : Work::published()->with('style')->orderByDesc('views_count')->limit(6)->get();
 
         return Inertia::render('public/Home', [
             'featured' => $cards($featured),
             'popular' => $cards($popular),
-            'popularPeriod' => $weekly->count() >= 3 ? 'week' : 'all',
+            'popularPeriod' => $monthly->count() >= 3 ? 'month' : 'all',
             'latestChapters' => $latestChapters->map(fn (Chapter $c) => [
                 'title' => $c->displayTitle(),
                 'url' => route('chapters.show', [$c->work, $c]),

@@ -6,9 +6,11 @@ use App\Enums\ReviewStatus;
 use App\Enums\WorkLicensing;
 use App\Http\Controllers\Controller;
 use App\Models\AuthorApplication;
+use App\Models\AuthorshipClaim;
 use App\Models\Chapter;
 use App\Models\Work;
 use App\Models\WorkRevision;
+use App\Notifications\AuthorshipClaimReviewed;
 use App\Support\Curation;
 use App\Support\Media\MediaUrl;
 use Illuminate\Http\RedirectResponse;
@@ -77,6 +79,19 @@ class CurationController extends Controller
                     'message' => $a->message,
                     'portfolioUrl' => $a->portfolio_url,
                     'createdAt' => $a->created_at?->toIso8601String(),
+                ]),
+            'claims' => AuthorshipClaim::where('status', $pending)->with(['user:id,name,email', 'creator'])->oldest()->get()
+                ->map(fn (AuthorshipClaim $c) => [
+                    'id' => $c->id,
+                    'name' => $c->user->name,
+                    'email' => $c->user->email,
+                    'creator' => $c->creator->name,
+                    'creatorUrl' => route('creators.show', $c->creator),
+                    'works' => $c->creator->works()->published()->pluck('title')->unique()->values(),
+                    'pollenReserved' => $c->creator->pollen_reserved,
+                    'message' => $c->message,
+                    'evidence' => $c->evidence_urls,
+                    'createdAt' => $c->created_at?->toIso8601String(),
                 ]),
             'ageRatings' => collect(Curation::AGE_RATINGS)->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values(),
             'licensings' => WorkLicensing::options(),
@@ -152,6 +167,30 @@ class CurationController extends Controller
         $application->approve($request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
 
         return $this->done("{$application->user->name} agora é autor(a).");
+    }
+
+    public function approveClaim(Request $request, AuthorshipClaim $claim): RedirectResponse
+    {
+        abort_unless($request->user()->isReviewer() && $claim->status === ReviewStatus::Pending, 403);
+
+        try {
+            $claim->approve($request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['claim' => $e->getMessage()]);
+        }
+
+        $claim->user->notify(new AuthorshipClaimReviewed($claim, $claim->creator->name));
+
+        return $this->done("{$claim->user->name} agora é {$claim->creator->name} no site.".($claim->pollen_transferred ? " Recebeu {$claim->pollen_transferred} Pólen retroativos." : ''));
+    }
+
+    public function rejectClaim(Request $request, AuthorshipClaim $claim): RedirectResponse
+    {
+        abort_unless($request->user()->isReviewer() && $claim->status === ReviewStatus::Pending, 403);
+        $claim->reject($request->user(), $this->notes($request));
+        $claim->user->notify(new AuthorshipClaimReviewed($claim, $claim->creator->name));
+
+        return $this->done('Pedido de autoria recusado. A pessoa recebe a sua observação por e-mail.');
     }
 
     public function rejectApplication(Request $request, AuthorApplication $application): RedirectResponse

@@ -7,6 +7,8 @@ import logoBranco from '../../images/brand/logo-branco.svg';
 import logoPrincipal from '../../images/brand/logo-principal.svg';
 import DeveloperCredit from '@/components/public/DeveloperCredit.vue';
 import ThemeToggle from '@/components/public/ThemeToggle.vue';
+import { Toaster } from '@/components/ui/sonner';
+import { show as walletShow } from '@/routes/wallet';
 import { dashboard, home, login } from '@/routes';
 
 /*
@@ -16,6 +18,12 @@ import { dashboard, home, login } from '@/routes';
  */
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
+const pollenEnabled = computed(() => Boolean(page.props.pollenEnabled));
+const pollen = computed(() =>
+    Number(
+        (user.value as { pollen_balance?: number } | null)?.pollen_balance ?? 0,
+    ),
+);
 const menuOpen = ref(false);
 
 const nav = [
@@ -95,6 +103,20 @@ const isCurrent = (href: string) => {
                         Colabore
                     </Link>
                     <Link
+                        v-if="user && pollenEnabled"
+                        :href="walletShow()"
+                        class="rounded-full border border-yppy-amarelo px-3 py-1 text-[15px] transition-colors hover:bg-yppy-amarelo hover:text-black"
+                        :title="`Você tem ${pollen} Pólen`"
+                    >
+                        <img
+                            :src="florColorida"
+                            alt=""
+                            class="inline size-4 align-[-3px]"
+                        />
+                        {{ pollen }}
+                        <span class="sr-only">Pólen na sua carteira</span>
+                    </Link>
+                    <Link
                         :href="user ? dashboard() : login()"
                         class="text-[15px] text-site-muted transition-colors hover:text-site-link"
                     >
@@ -143,6 +165,18 @@ const isCurrent = (href: string) => {
                     Colabore
                 </Link>
                 <Link
+                    v-if="user && pollenEnabled"
+                    :href="walletShow()"
+                    class="block py-3 text-lg"
+                >
+                    <img
+                        :src="florColorida"
+                        alt=""
+                        class="inline size-5 align-[-4px]"
+                    />
+                    {{ pollen }} Pólen
+                </Link>
+                <Link
                     :href="user ? dashboard() : login()"
                     class="block py-3 text-lg text-site-muted"
                 >
@@ -150,6 +184,8 @@ const isCurrent = (href: string) => {
                 </Link>
             </nav>
         </header>
+
+        <Toaster position="top-center" rich-colors />
 
         <main id="conteudo" class="flex-1">
             <slot />

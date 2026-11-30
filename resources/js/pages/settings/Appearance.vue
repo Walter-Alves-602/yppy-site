@@ -19,7 +19,7 @@ defineOptions({
 <template>
     <Head title="Aparência" />
 
-    <h1 class="sr-only">Appearance settings</h1>
+    <h1 class="sr-only">Aparência</h1>
 
     <div class="space-y-6">
         <Heading

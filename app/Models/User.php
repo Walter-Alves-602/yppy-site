@@ -15,6 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -29,11 +30,13 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property int $pollen_balance Saldo de Pólen (cache do livro-razão wallet_entries; só o dono vê)
+ * @property string|null $share_code Código pessoal dos links compartilhados
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'legacy_wp_id'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'legacy_wp_id', 'share_code'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -59,6 +62,29 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->map(fn (string $role) => Role::tryFrom($role))
             ->filter()
             ->all());
+    }
+
+    /**
+     * Código pessoal usado nos links compartilhados (gerado na primeira vez).
+     */
+    /** Valores padrão de contas novas (iguais aos do banco). */
+    protected $attributes = ['pollen_balance' => 0];
+
+    public function shareCode(): string
+    {
+        // A conta pode ter sido carregada sem a coluna (ex.: recém-criada): lê direto do banco.
+        $code = $this->getAttributes()['share_code'] ?? DB::table('users')->where('id', $this->id)->value('share_code');
+        if ($code) {
+            return (string) $code;
+        }
+
+        do {
+            $code = Str::lower(Str::random(10));
+        } while (self::where('share_code', $code)->exists());
+
+        $this->forceFill(['share_code' => $code])->save();
+
+        return $code;
     }
 
     public function hasRole(Role ...$roles): bool

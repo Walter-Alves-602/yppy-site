@@ -7,6 +7,7 @@ use App\Models\Chapter;
 use App\Models\Comment;
 use App\Models\CommentReport;
 use App\Models\Work;
+use App\Support\Pollen;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
@@ -62,9 +63,13 @@ class CommentController extends Controller
     public function update(Request $request, Comment $comment): RedirectResponse
     {
         $comment->forceFill($request->validate(['status' => ['required', Rule::in(array_keys(self::STATUSES))]]))->save();
-        // Publicado após análise: as denúncias foram consideradas e saem da fila.
+        // Publicado após análise: as denúncias foram consideradas e saem da fila,
+        // e o Pólen do comentário (se ainda não creditado) é concedido. Spam estorna.
         if ($comment->status === 'approved') {
             $comment->reports()->delete();
+            Pollen::rewardComment($comment);
+        } elseif ($comment->status === 'spam') {
+            Pollen::reverse($comment);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Comentário atualizado.']);
 
@@ -74,6 +79,7 @@ class CommentController extends Controller
     public function destroy(Comment $comment): RedirectResponse
     {
         $comment->delete();
+        Pollen::reverse($comment);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Comentário removido.']);
 
         return back();

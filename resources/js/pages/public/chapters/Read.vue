@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Heart, TriangleAlert } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import AgeRatingBadge from '@/components/public/AgeRatingBadge.vue';
 import CommentList from '@/components/public/CommentList.vue';
@@ -9,6 +9,8 @@ import type {
     PublicComment,
 } from '@/components/public/CommentList.vue';
 import ReviewBanner from '@/components/public/ReviewBanner.vue';
+import ShareButton from '@/components/public/ShareButton.vue';
+import { login } from '@/routes';
 
 type ChapterLink = { title: string; url: string };
 
@@ -35,6 +37,8 @@ const props = defineProps<{
     next: ChapterLink | null;
     comments: PublicComment[];
     interaction: CommentInteraction;
+    like: { url: string; count: number; liked: boolean };
+    shareUrl: string | null;
 }>();
 
 // Capítulo com aviso de conteúdo: o leitor confirma antes de ver as páginas.
@@ -222,6 +226,52 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 Página {{ page.position }} indisponível
             </div>
         </template>
+    </div>
+
+    <!-- Curtir e compartilhar (geram Pólen) -->
+    <div
+        v-if="shareUrl"
+        class="mx-auto mt-10 flex max-w-4xl flex-wrap items-start gap-4 px-4"
+    >
+        <Form
+            v-if="interaction.canInteract"
+            :action="like.url"
+            method="post"
+            :options="{ preserveScroll: true }"
+            #default="{ processing }"
+        >
+            <button
+                type="submit"
+                :disabled="processing"
+                :aria-pressed="like.liked"
+                :class="[
+                    'inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 font-bold',
+                    like.liked
+                        ? 'border-yppy-magenta bg-yppy-magenta text-white'
+                        : 'border-yppy-magenta text-yppy-magenta hover:bg-yppy-magenta hover:text-white',
+                ]"
+            >
+                <Heart
+                    :class="['size-4', like.liked ? 'fill-current' : '']"
+                    aria-hidden="true"
+                />
+                {{ like.liked ? 'Curtido' : 'Curtir' }}
+                <span class="tabular-nums">{{ like.count }}</span>
+            </button>
+        </Form>
+        <Link
+            v-else-if="interaction.isGuest"
+            :href="login()"
+            class="inline-flex items-center gap-2 rounded-full border-2 border-yppy-magenta px-5 py-2 font-bold text-yppy-magenta"
+        >
+            <Heart class="size-4" aria-hidden="true" /> Curtir
+            <span class="tabular-nums">{{ like.count }}</span>
+        </Link>
+        <ShareButton
+            :url="shareUrl"
+            :title="`${chapter.title} - ${work.title}`"
+            :logged-in="!interaction.isGuest"
+        />
     </div>
 
     <nav

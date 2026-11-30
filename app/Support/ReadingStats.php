@@ -13,10 +13,13 @@ use Illuminate\Support\Facades\DB;
  *
  * Leitura válida: capítulo e obra publicados, 1x por capítulo por sessão
  * (recarregar não conta de novo) e sem robôs/prévias de link. Grava o total
- * (views_count) e o agregado diário (chapter_daily_reads) para o ranking semanal.
+ * (views_count) e o agregado diário (chapter_daily_reads) para o ranking (últimos 30 dias).
  */
 final class ReadingStats
 {
+    /** Janela do ranking "mais lidas": últimos 30 dias (decisão da CEO). */
+    public const RANKING_DAYS = 30;
+
     /** Robôs de busca e geradores de prévia de link (WhatsApp, Facebook...). */
     private const BOT_PATTERN = '/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless/i';
 
@@ -56,7 +59,7 @@ final class ReadingStats
      *
      * @return Collection<int, Work>
      */
-    public static function topWorks(int $days = 7, int $limit = 5): Collection
+    public static function topWorks(int $days = self::RANKING_DAYS, int $limit = 5): Collection
     {
         $totals = DB::table('chapter_daily_reads')
             ->where('day', '>=', now()->subDays($days - 1)->toDateString())

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\PageController as AdminPages;
 use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomies;
 use App\Http\Controllers\Admin\UserController as AdminUsers;
 use App\Http\Controllers\Admin\WorkController as AdminWorks;
+use App\Http\Controllers\AuthorshipClaimController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\ContactController;
@@ -30,6 +31,10 @@ Route::get('/leronline', [CatalogController::class, 'index'])->name('catalog');
 Route::get('/infantil', [CatalogController::class, 'kids'])->name('catalog.kids');
 Route::get('/autores', [CreatorController::class, 'index'])->name('creators.index');
 Route::get('/autores/{creator:slug}', [CreatorController::class, 'show'])->name('creators.show');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/autores/{creator:slug}/reivindicar', [AuthorshipClaimController::class, 'create'])->name('claims.create');
+    Route::post('/autores/{creator:slug}/reivindicar', [AuthorshipClaimController::class, 'store'])->middleware('throttle:5,1')->name('claims.store');
+});
 
 // URLs antigas do WordPress/Madara (taxonomias de autor, artista e gênero).
 Route::get('/escritores/{slug}', [CreatorController::class, 'legacy']);
@@ -47,6 +52,7 @@ Route::middleware(['auth', 'verified', 'throttle:10,1'])->controller(ReaderInter
     Route::delete('/comentarios/{comment}', 'destroyComment')->name('comments.destroy');
     Route::post('/comentarios/{comment}/denunciar', 'reportComment')->name('comments.report');
     Route::post('/leronline/{work:slug}/nota', 'rate')->name('works.rate');
+    Route::post('/leronline/{work:slug}/{chapter:slug}/curtir', 'like')->scopeBindings()->name('chapters.like');
 });
 
 Route::post('/confirmar-idade', [ChapterController::class, 'confirmAge'])->middleware('throttle:20,1')->name('age.confirm');
@@ -135,6 +141,8 @@ Route::middleware(['auth', 'verified', 'painel'])->prefix('admin')->name('admin.
         Route::post('alteracoes/{revision}/recusar', 'rejectRevision')->name('revisions.reject');
         Route::post('autores/{application}/aprovar', 'approveApplication')->name('applications.approve');
         Route::post('autores/{application}/recusar', 'rejectApplication')->name('applications.reject');
+        Route::post('autoria/{claim}/aprovar', 'approveClaim')->name('claims.approve');
+        Route::post('autoria/{claim}/recusar', 'rejectClaim')->name('claims.reject');
     });
 });
 

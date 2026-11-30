@@ -9,8 +9,10 @@ use App\Models\Work;
 use App\Support\Curation;
 use App\Support\ReadingStats;
 use App\Support\Seo;
+use App\Support\ShareLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,9 +36,14 @@ class ChapterController extends Controller
     /**
      * Leitor: /leronline/{obra}/{capitulo} (mesma URL do site antigo).
      */
-    public function show(Request $request, Work $work, Chapter $chapter): Response
+    public function show(Request $request, Work $work, Chapter $chapter): Response|RedirectResponse
     {
         abort_unless(Gate::allows('view', $work) && Gate::allows('view', $chapter), 404);
+
+        // Veio de um link compartilhado (?ref=): credita quem compartilhou e limpa a URL.
+        if ($redirect = ShareLinks::handle($request, $work)) {
+            return $redirect;
+        }
 
         $chapter->load([
             'pages',
@@ -106,6 +113,15 @@ class ChapterController extends Controller
                 'isGuest' => $request->user() === null,
                 'commentUrl' => route('chapters.comments.store', [$work, $chapter]),
             ],
+            'like' => [
+                'url' => route('chapters.like', [$work, $chapter]),
+                'count' => DB::table('chapter_likes')->where('chapter_id', $chapter->id)->count(),
+                'liked' => $request->user() !== null
+                    && DB::table('chapter_likes')->where('chapter_id', $chapter->id)->where('user_id', $request->user()->id)->exists(),
+            ],
+            'shareUrl' => $chapter->isPublished() && $work->isPublished()
+                ? ShareLinks::urlFor($request->user(), route('chapters.show', [$work, $chapter]))
+                : null,
         ])->withViewData(['seo' => new Seo(
             title: "{$chapter->displayTitle()} - {$work->title}",
             description: $work->seoDescription(),

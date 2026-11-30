@@ -9,6 +9,10 @@ return [
     // Mensagens do formulário de contato.
     'contact_email' => env('CONTACT_EMAIL'),
 
+    // Carteira de Pólen. Desligada, nada é creditado e a carteira some do site
+    // (ligar no dia do lançamento: o site de teste usa o mesmo banco).
+    'pollen_enabled' => (bool) env('POLLEN_ENABLED', false),
+
     // Avisos para a equipe.
     'notify' => [
         // Obra, capítulo ou alteração enviados para a curadoria.

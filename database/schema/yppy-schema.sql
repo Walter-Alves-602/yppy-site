@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-11-28 02:52
+-- Gerado a partir de database/migrations em 2026-11-30 21:14
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -169,7 +169,7 @@ alter table `contact_messages` add index `contact_messages_read_at_index`(`read_
 create table `styles` (`id` bigint unsigned not null auto_increment primary key, `slug` varchar(255) not null, `name` varchar(255) not null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 alter table `styles` add unique `styles_slug_unique`(`slug`);
 alter table `styles` add unique `styles_name_unique`(`name`);
-insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-28 02:52:13', 'HQ', 'hq', '2026-11-28 02:52:13'), ('2026-11-28 02:52:13', 'Mangá', 'manga', '2026-11-28 02:52:13'), ('2026-11-28 02:52:13', 'Tirinha', 'tirinha', '2026-11-28 02:52:13'), ('2026-11-28 02:52:13', 'Webtoon', 'webtoon', '2026-11-28 02:52:13');
+insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-30 21:14:29', 'HQ', 'hq', '2026-11-30 21:14:29'), ('2026-11-30 21:14:29', 'Mangá', 'manga', '2026-11-30 21:14:29'), ('2026-11-30 21:14:29', 'Tirinha', 'tirinha', '2026-11-30 21:14:29'), ('2026-11-30 21:14:29', 'Webtoon', 'webtoon', '2026-11-30 21:14:29');
 alter table `works` add `style_id` bigint unsigned null after `status`;
 alter table `works` add constraint `works_style_id_foreign` foreign key (`style_id`) references `styles` (`id`) on delete set null;
 alter table `works` add `licensing` varchar(20) null after `style_id`;
@@ -193,6 +193,33 @@ alter table `comment_reports` add constraint `comment_reports_comment_id_foreign
 alter table `comment_reports` add constraint `comment_reports_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
 alter table `comment_reports` add unique `comment_reports_comment_id_user_id_unique`(`comment_id`, `user_id`);
 
+-- 2026_11_30_000001_create_pollen_tables
+create table `wallet_entries` (`id` bigint unsigned not null auto_increment primary key, `user_id` bigint unsigned null, `creator_id` bigint unsigned null, `currency` varchar(10) not null default 'pollen', `amount` int not null, `reason` varchar(30) not null, `actor_id` bigint unsigned null, `work_id` bigint unsigned null, `subject_type` varchar(255) null, `subject_id` bigint unsigned null, `idempotency_key` varchar(191) not null, `reversed_at` timestamp null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `wallet_entries` add constraint `wallet_entries_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `wallet_entries` add constraint `wallet_entries_creator_id_foreign` foreign key (`creator_id`) references `creators` (`id`) on delete cascade;
+alter table `wallet_entries` add constraint `wallet_entries_actor_id_foreign` foreign key (`actor_id`) references `users` (`id`) on delete set null;
+alter table `wallet_entries` add constraint `wallet_entries_work_id_foreign` foreign key (`work_id`) references `works` (`id`) on delete set null;
+alter table `wallet_entries` add index `wallet_entries_subject_type_subject_id_index`(`subject_type`, `subject_id`);
+alter table `wallet_entries` add index `wallet_entries_user_id_created_at_index`(`user_id`, `created_at`);
+alter table `wallet_entries` add index `wallet_entries_actor_id_reason_created_at_index`(`actor_id`, `reason`, `created_at`);
+alter table `wallet_entries` add unique `wallet_entries_idempotency_key_unique`(`idempotency_key`);
+alter table `users` add `pollen_balance` int not null default '0' after `avatar_path`;
+alter table `users` add `share_code` varchar(16) null after `pollen_balance`;
+alter table `users` add unique `users_share_code_unique`(`share_code`);
+alter table `creators` add `pollen_reserved` int not null default '0' after `links`;
+create table `chapter_likes` (`user_id` bigint unsigned not null, `chapter_id` bigint unsigned not null, `created_at` timestamp null, primary key (`user_id`, `chapter_id`)) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `chapter_likes` add constraint `chapter_likes_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `chapter_likes` add constraint `chapter_likes_chapter_id_foreign` foreign key (`chapter_id`) references `chapters` (`id`) on delete cascade;
+alter table `chapter_likes` add index `chapter_likes_chapter_id_index`(`chapter_id`);
+
+-- 2026_11_30_000002_create_authorship_claims_table
+create table `authorship_claims` (`id` bigint unsigned not null auto_increment primary key, `user_id` bigint unsigned not null, `creator_id` bigint unsigned not null, `message` text not null, `evidence_urls` json not null, `status` varchar(20) not null default 'pending', `reviewed_by` bigint unsigned null, `reviewed_at` timestamp null, `review_notes` text null, `pollen_transferred` int unsigned not null default '0', `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `authorship_claims` add constraint `authorship_claims_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `authorship_claims` add constraint `authorship_claims_creator_id_foreign` foreign key (`creator_id`) references `creators` (`id`) on delete cascade;
+alter table `authorship_claims` add constraint `authorship_claims_reviewed_by_foreign` foreign key (`reviewed_by`) references `users` (`id`) on delete set null;
+alter table `authorship_claims` add index `authorship_claims_creator_id_status_index`(`creator_id`, `status`);
+alter table `authorship_claims` add index `authorship_claims_status_index`(`status`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -210,6 +237,8 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_11_28_000001_add_catalog_metadata_to_works', 1),
   ('2026_11_28_000002_add_affiliation_to_creators', 1),
   ('2026_11_28_000003_create_chapter_daily_reads_table', 1),
-  ('2026_11_28_000004_create_comment_reports_table', 1);
+  ('2026_11_28_000004_create_comment_reports_table', 1),
+  ('2026_11_30_000001_create_pollen_tables', 1),
+  ('2026_11_30_000002_create_authorship_claims_table', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

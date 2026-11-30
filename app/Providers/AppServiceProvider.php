@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Models\AuthorshipClaim;
 use App\Models\Chapter;
+use App\Models\Comment;
 use App\Models\User;
 use App\Models\Work;
 use Carbon\CarbonImmutable;
@@ -45,6 +47,8 @@ class AppServiceProvider extends ServiceProvider
             'work' => Work::class,
             'chapter' => Chapter::class,
             'user' => User::class,
+            'comment' => Comment::class,
+            'authorship_claim' => AuthorshipClaim::class,
         ]);
 
         // Permissões usadas nas rotas do painel (middleware can:staff / can:admin).

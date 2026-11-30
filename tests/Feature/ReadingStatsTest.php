@@ -64,7 +64,7 @@ class ReadingStatsTest extends TestCase
         $this->assertSame(0, $chapter->fresh()->views_count);
     }
 
-    public function test_top_works_ranks_the_last_seven_days(): void
+    public function test_top_works_ranks_the_last_thirty_days(): void
     {
         $a = Work::factory()->published()->create(['title' => 'A']);
         $b = Work::factory()->published()->create(['title' => 'B']);
@@ -73,14 +73,14 @@ class ReadingStatsTest extends TestCase
 
         $this->seedReads($a, 5);
         $this->seedReads($b, 3, daysAgo: 1);
-        $this->seedReads($b, 4, daysAgo: 6);
-        $this->seedReads($old, 100, daysAgo: 7); // fora da janela
+        $this->seedReads($b, 4, daysAgo: 29);
+        $this->seedReads($old, 100, daysAgo: 30); // fora da janela
         $this->seedReads($hidden, 50);
 
         $this->assertSame(['B', 'A'], ReadingStats::topWorks()->pluck('title')->all());
     }
 
-    public function test_home_switches_to_weekly_ranking_once_there_is_history(): void
+    public function test_home_switches_to_monthly_ranking_once_there_is_history(): void
     {
         Work::factory()->published()->create(['title' => 'Clássica', 'views_count' => 9999]);
         $this->get('/')->assertInertia(fn (Assert $p) => $p
@@ -92,7 +92,7 @@ class ReadingStatsTest extends TestCase
         }
 
         $this->get('/')->assertInertia(fn (Assert $p) => $p
-            ->where('popularPeriod', 'week')
+            ->where('popularPeriod', 'month')
             ->has('popular', 3)
             ->where('popular.0.title', 'Dois'));
     }

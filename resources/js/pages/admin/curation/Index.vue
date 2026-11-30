@@ -61,6 +61,18 @@ defineProps<{
         portfolioUrl: string | null;
         createdAt: string | null;
     }[];
+    claims: {
+        id: number;
+        name: string;
+        email: string;
+        creator: string;
+        creatorUrl: string;
+        works: string[];
+        pollenReserved: number;
+        message: string;
+        evidence: string[];
+        createdAt: string | null;
+    }[];
     ageRatings: Option[];
     licensings: Option[];
 }>();
@@ -98,7 +110,8 @@ const when = (iso: string | null) =>
                 !works.length &&
                 !chapters.length &&
                 !revisions.length &&
-                !applications.length
+                !applications.length &&
+                !claims.length
             "
             class="rounded-2xl border p-10 text-center text-muted-foreground"
         >
@@ -332,6 +345,67 @@ const when = (iso: string | null) =>
                         :reject="
                             CurationController.rejectApplication.form(app.id)
                         "
+                    />
+                </li>
+            </ul>
+        </section>
+
+        <!-- Reivindicações de autoria (conta pede para ser um produtor já cadastrado) -->
+        <section v-if="claims.length" aria-labelledby="autoria">
+            <h2 id="autoria" class="mb-4 text-lg font-bold">
+                Reivindicações de autoria ({{ claims.length }})
+            </h2>
+            <ul class="space-y-4">
+                <li
+                    v-for="claim in claims"
+                    :key="claim.id"
+                    class="space-y-3 rounded-2xl border p-5"
+                >
+                    <p>
+                        <strong>{{ claim.name }}</strong>
+                        <span class="text-muted-foreground">
+                            ({{ claim.email }})</span
+                        >
+                        diz ser
+                        <a
+                            :href="claim.creatorUrl"
+                            target="_blank"
+                            rel="noopener"
+                            class="font-bold underline underline-offset-4"
+                            >{{ claim.creator }}</a
+                        >
+                    </p>
+                    <p
+                        v-if="claim.works.length"
+                        class="text-sm text-muted-foreground"
+                    >
+                        Obras: {{ claim.works.join(', ') }}
+                        <template v-if="claim.pollenReserved">
+                            · {{ claim.pollenReserved }} Pólen reservado (vai
+                            para a conta se aprovar)</template
+                        >
+                    </p>
+                    <p class="text-sm whitespace-pre-line">
+                        {{ claim.message }}
+                    </p>
+                    <ul class="space-y-1 text-sm">
+                        <li v-for="url in claim.evidence" :key="url">
+                            <a
+                                :href="url"
+                                target="_blank"
+                                rel="noopener noreferrer nofollow"
+                                class="inline-flex items-center gap-1 break-all underline underline-offset-4"
+                            >
+                                {{ url }} <ExternalLink class="size-3.5" />
+                            </a>
+                        </li>
+                    </ul>
+                    <ReviewActions
+                        :id-prefix="`autoria-${claim.id}`"
+                        :approve="
+                            CurationController.approveClaim.form(claim.id)
+                        "
+                        :reject="CurationController.rejectClaim.form(claim.id)"
                     />
                 </li>
             </ul>

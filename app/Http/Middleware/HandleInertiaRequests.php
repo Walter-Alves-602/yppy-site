@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Support\Curation;
+use App\Support\Pollen;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -60,6 +61,7 @@ class HandleInertiaRequests extends Middleware
             'unreadMessages' => fn () => $user?->isStaff() ? ContactMessage::whereNull('read_at')->count() : 0,
             // Comentários denunciados aguardando análise (badge no menu); só para a equipe.
             'reportedComments' => fn () => $user?->isStaff() ? Comment::has('reports')->count() : 0,
+            'pollenEnabled' => Pollen::enabled(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

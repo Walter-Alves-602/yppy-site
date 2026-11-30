@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\ReviewStatus;
 use App\Models\AuthorApplication;
+use App\Models\AuthorshipClaim;
 use App\Models\Chapter;
 use App\Models\Work;
 use App\Models\WorkRevision;
@@ -54,7 +55,7 @@ final class Curation
     }
 
     /**
-     * @return array{works: int, chapters: int, revisions: int, applications: int}
+     * @return array{works: int, chapters: int, revisions: int, applications: int, claims: int}
      */
     public static function pending(): array
     {
@@ -63,6 +64,7 @@ final class Curation
             'chapters' => Chapter::where('review_status', ReviewStatus::Pending)->count(),
             'revisions' => WorkRevision::where('status', ReviewStatus::Pending)->count(),
             'applications' => AuthorApplication::where('status', ReviewStatus::Pending)->count(),
+            'claims' => AuthorshipClaim::where('status', ReviewStatus::Pending)->count(),
         ];
     }
 

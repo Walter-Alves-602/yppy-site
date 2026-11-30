@@ -23,6 +23,7 @@ declare module '@inertiajs/core' {
             pendingReviews: number;
             unreadMessages: number;
             reportedComments: number;
+            pollenEnabled: boolean;
             [key: string]: unknown;
         };
     }

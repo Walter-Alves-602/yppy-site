@@ -7,6 +7,8 @@ use App\Models\Chapter;
 use App\Models\Creator;
 use App\Models\Work;
 use App\Support\Seo;
+use App\Support\ShareLinks;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -17,10 +19,15 @@ class WorkController extends Controller
     /**
      * Página da obra: /leronline/{obra} (mesma URL do site antigo).
      */
-    public function show(Request $request, Work $work): Response
+    public function show(Request $request, Work $work): Response|RedirectResponse
     {
         // Não publicada: 404 para o público (não revela que existe); autor e equipe veem a prévia.
         abort_unless(Gate::allows('view', $work), 404);
+
+        // Veio de um link compartilhado (?ref=): credita quem compartilhou e limpa a URL.
+        if ($redirect = ShareLinks::handle($request, $work)) {
+            return $redirect;
+        }
 
         $work->load([
             'style',
@@ -91,6 +98,15 @@ class WorkController extends Controller
                 'rateUrl' => route('works.rate', $work),
                 'myRating' => $user ? $work->ratings()->where('user_id', $user->id)->value('score') : null,
             ],
+            // Logado: link com o código pessoal (compartilhamento gera Pólen quando alguém abre).
+            'shareUrl' => $work->isPublished() ? ShareLinks::urlFor($user, route('works.show', $work)) : null,
+            // Autor sem conta ligada: oferece reivindicar a autoria.
+            'claimableCreators' => $work->isPublished() && $user && ! Creator::where('user_id', $user->id)->exists()
+                ? $work->creators->whereNull('user_id')->unique('id')->map(fn (Creator $c) => [
+                    'name' => $c->name,
+                    'url' => route('claims.create', $c),
+                ])->values()
+                : [],
         ])->withViewData(['seo' => new Seo(
             title: $work->seoTitle(),
             description: $work->seoDescription(),
