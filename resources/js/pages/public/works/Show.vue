@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { BookOpen, Eye, Star } from '@lucide/vue';
+import { computed } from 'vue';
 import AgeRatingBadge from '@/components/public/AgeRatingBadge.vue';
 import CommentList from '@/components/public/CommentList.vue';
 import type {
@@ -62,6 +63,7 @@ type Props = {
 };
 
 const props = defineProps<Props>();
+const kidsMode = computed(() => Boolean(usePage().props.kidsMode));
 
 const number = new Intl.NumberFormat('pt-BR');
 const formatDate = (iso: string | null) =>
@@ -142,7 +144,9 @@ const credits = Object.values(
                     <p v-if="credits.length" class="mt-4 text-lg">
                         <span v-for="(credit, i) in credits" :key="credit.name">
                             <template v-if="i">, </template>
+                            <strong v-if="kidsMode">{{ credit.name }}</strong>
                             <Link
+                                v-else
                                 :href="`/autores/${credit.slug}`"
                                 class="font-bold underline-offset-4 hover:text-site-link hover:underline"
                                 >{{ credit.name }}</Link
@@ -239,7 +243,7 @@ const credits = Object.values(
                     </dl>
 
                     <RatingInput
-                        v-if="interaction.canInteract"
+                        v-if="interaction.canInteract && !kidsMode"
                         class="mt-4"
                         :rate-url="interaction.rateUrl"
                         :current="interaction.myRating"
@@ -267,7 +271,7 @@ const credits = Object.values(
                         </Link>
                     </div>
 
-                    <div v-if="shareUrl" class="mt-5">
+                    <div v-if="shareUrl && !kidsMode" class="mt-5">
                         <ShareButton
                             :url="shareUrl"
                             :title="work.title"
@@ -276,7 +280,7 @@ const credits = Object.values(
                     </div>
 
                     <p
-                        v-if="claimableCreators.length"
+                        v-if="claimableCreators.length && !kidsMode"
                         class="mt-5 text-sm text-site-muted"
                     >
                         É autor desta obra? Reivindique a autoria:
@@ -308,7 +312,11 @@ const credits = Object.values(
                     </p>
                 </section>
 
-                <CommentList :comments="comments" :interaction="interaction" />
+                <CommentList
+                    v-if="!kidsMode"
+                    :comments="comments"
+                    :interaction="interaction"
+                />
             </div>
 
             <aside class="space-y-10">

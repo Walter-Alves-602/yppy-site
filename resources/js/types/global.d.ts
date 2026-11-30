@@ -24,6 +24,7 @@ declare module '@inertiajs/core' {
             unreadMessages: number;
             reportedComments: number;
             pollenEnabled: boolean;
+            kidsMode: boolean;
             [key: string]: unknown;
         };
     }

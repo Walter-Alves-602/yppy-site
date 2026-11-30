@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-11-30 21:14
+-- Gerado a partir de database/migrations em 2026-11-30 21:56
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -169,7 +169,7 @@ alter table `contact_messages` add index `contact_messages_read_at_index`(`read_
 create table `styles` (`id` bigint unsigned not null auto_increment primary key, `slug` varchar(255) not null, `name` varchar(255) not null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 alter table `styles` add unique `styles_slug_unique`(`slug`);
 alter table `styles` add unique `styles_name_unique`(`name`);
-insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-30 21:14:29', 'HQ', 'hq', '2026-11-30 21:14:29'), ('2026-11-30 21:14:29', 'Mangá', 'manga', '2026-11-30 21:14:29'), ('2026-11-30 21:14:29', 'Tirinha', 'tirinha', '2026-11-30 21:14:29'), ('2026-11-30 21:14:29', 'Webtoon', 'webtoon', '2026-11-30 21:14:29');
+insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-11-30 21:56:20', 'HQ', 'hq', '2026-11-30 21:56:20'), ('2026-11-30 21:56:20', 'Mangá', 'manga', '2026-11-30 21:56:20'), ('2026-11-30 21:56:20', 'Tirinha', 'tirinha', '2026-11-30 21:56:20'), ('2026-11-30 21:56:20', 'Webtoon', 'webtoon', '2026-11-30 21:56:20');
 alter table `works` add `style_id` bigint unsigned null after `status`;
 alter table `works` add constraint `works_style_id_foreign` foreign key (`style_id`) references `styles` (`id`) on delete set null;
 alter table `works` add `licensing` varchar(20) null after `style_id`;
@@ -220,6 +220,19 @@ alter table `authorship_claims` add constraint `authorship_claims_reviewed_by_fo
 alter table `authorship_claims` add index `authorship_claims_creator_id_status_index`(`creator_id`, `status`);
 alter table `authorship_claims` add index `authorship_claims_status_index`(`status`);
 
+-- 2026_12_01_000001_add_birth_date_and_review_flags
+alter table `users` add `birth_date` date null after `bio`;
+alter table `users` add `recommendations_enabled` tinyint(1) not null default '1' after `birth_date`;
+alter table `chapters` add `review_flag` varchar(500) null after `review_notes`;
+update `works` set `licensing` = 'licensed', `age_rating` = 'L' where `slug` in ('a-bruxinha-lu', 'caica-a-curica', 'nullun');
+
+-- 2026_12_01_000002_create_user_chapter_reads_table
+create table `user_chapter_reads` (`user_id` bigint unsigned not null, `chapter_id` bigint unsigned not null, `work_id` bigint unsigned not null, `read_at` timestamp null, primary key (`user_id`, `chapter_id`)) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
+alter table `user_chapter_reads` add constraint `user_chapter_reads_user_id_foreign` foreign key (`user_id`) references `users` (`id`) on delete cascade;
+alter table `user_chapter_reads` add constraint `user_chapter_reads_chapter_id_foreign` foreign key (`chapter_id`) references `chapters` (`id`) on delete cascade;
+alter table `user_chapter_reads` add constraint `user_chapter_reads_work_id_foreign` foreign key (`work_id`) references `works` (`id`) on delete cascade;
+alter table `user_chapter_reads` add index `user_chapter_reads_user_id_work_id_index`(`user_id`, `work_id`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -239,6 +252,8 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_11_28_000003_create_chapter_daily_reads_table', 1),
   ('2026_11_28_000004_create_comment_reports_table', 1),
   ('2026_11_30_000001_create_pollen_tables', 1),
-  ('2026_11_30_000002_create_authorship_claims_table', 1);
+  ('2026_11_30_000002_create_authorship_claims_table', 1),
+  ('2026_12_01_000001_add_birth_date_and_review_flags', 1),
+  ('2026_12_01_000002_create_user_chapter_reads_table', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

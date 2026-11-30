@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -30,12 +31,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property CarbonImmutable|null $birth_date
+ * @property bool $recommendations_enabled
  * @property int $pollen_balance Saldo de Pólen (cache do livro-razão wallet_entries; só o dono vê)
  * @property string|null $share_code Código pessoal dos links compartilhados
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'birth_date', 'recommendations_enabled'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'legacy_wp_id', 'share_code'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -67,8 +70,27 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /**
      * Código pessoal usado nos links compartilhados (gerado na primeira vez).
      */
+    /** Idade mínima para criar conta (crianças leem a Área infantil sem conta). */
+    public const MIN_SIGNUP_AGE = 12;
+
     /** Valores padrão de contas novas (iguais aos do banco). */
-    protected $attributes = ['pollen_balance' => 0];
+    protected $attributes = ['pollen_balance' => 0, 'recommendations_enabled' => true];
+
+    /** Idade em anos; null se a data de nascimento não foi informada (contas antigas). */
+    public function age(): ?int
+    {
+        $birth = $this->getAttributes()['birth_date'] ?? null;
+
+        return $birth ? (int) CarbonImmutable::parse($birth)->diffInYears(now()) : null;
+    }
+
+    /** Menor de idade confirmado pela data de nascimento. */
+    public function isMinor(): bool
+    {
+        $age = $this->age();
+
+        return $age !== null && $age < 18;
+    }
 
     public function shareCode(): string
     {
@@ -169,6 +191,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'birth_date' => 'date',
+            'recommendations_enabled' => 'boolean',
         ];
     }
 }

@@ -9,11 +9,14 @@ use App\Models\Creator;
 use App\Models\Genre;
 use App\Models\Style;
 use App\Models\Tag;
+use App\Models\User;
 use App\Models\Work;
 use App\Support\Curation;
+use App\Support\Recommendations;
 use App\Support\Seo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,6 +34,9 @@ class CatalogController extends Controller
         'nota' => 'Melhor avaliadas',
         'az' => 'Título (A–Z)',
     ];
+
+    /** Ordem personalizada (Recommendations). */
+    public const FOR_YOU = 'para-voce';
 
     /** Seções do catálogo pelo vínculo (chave na URL => valor no banco). */
     public const LICENSINGS = [
@@ -62,16 +68,22 @@ class CatalogController extends Controller
             'classificacao' => ['nullable', Rule::in(self::RATING_ORDER)],
             'autor' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(WorkStatus::class)],
-            'ordem' => ['nullable', Rule::in(array_keys(self::SORTS))],
+            'ordem' => ['nullable', Rule::in([...array_keys(self::SORTS), self::FOR_YOU])],
         ]);
         // Na área infantil tudo já é Livre: vínculo e classificação não se aplicam.
         if ($kids) {
             unset($filters['vinculo'], $filters['classificacao']);
         }
-        $sort = $filters['ordem'] ?? 'atualizadas';
+        // "Para você": só para quem pode receber recomendações e já leu alguma coisa.
+        $user = $request->user();
+        $forYou = ! $kids && Recommendations::eligible($user, $request) && Recommendations::history($user) !== [];
+        $sort = $filters['ordem'] ?? ($forYou ? self::FOR_YOU : 'atualizadas');
+        if ($sort === self::FOR_YOU && ! $forYou) {
+            $sort = 'atualizadas';
+        }
         $like = fn (string $term) => '%'.addcslashes($term, '%_\\').'%';
 
-        $works = $this->scope($kids)
+        $query = $this->scope($kids)
             ->with('style')
             ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $q->where(fn (Builder $w) => $w
                 ->where('title', 'like', $like($term))
@@ -85,16 +97,20 @@ class CatalogController extends Controller
                 'age_rating', array_slice(self::RATING_ORDER, 0, array_search($max, self::RATING_ORDER, true) + 1),
             ))
             ->when($filters['autor'] ?? null, fn (Builder $q, string $slug) => $q->whereHas('creators', fn (Builder $c) => $c->where('slug', $slug)))
-            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
-            ->tap(fn (Builder $q) => match ($sort) {
-                'populares' => $q->orderByDesc('views_count'),
-                'nota' => $q->orderByDesc('rating_avg')->orderByDesc('rating_count'),
-                'az' => $q->orderBy('title'),
-                default => $q->orderByDesc('last_chapter_at')->orderByDesc('published_at'),
-            })
-            ->orderBy('id')
-            ->paginate(24)
-            ->withQueryString();
+            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status));
+
+        $works = $sort === self::FOR_YOU && $user
+            ? $this->paginateForYou($request, $query, $user)
+            : $query
+                ->tap(fn (Builder $q) => match ($sort) {
+                    'populares' => $q->orderByDesc('views_count'),
+                    'nota' => $q->orderByDesc('rating_avg')->orderByDesc('rating_count'),
+                    'az' => $q->orderBy('title'),
+                    default => $q->orderByDesc('last_chapter_at')->orderByDesc('published_at'),
+                })
+                ->orderBy('id')
+                ->paginate(24)
+                ->withQueryString();
 
         // Opções dos filtros: só o que tem alguma obra publicada nesta área.
         $inScope = fn (Builder $w) => $w->whereIn('works.id', $this->scope($kids)->select('works.id'));
@@ -141,8 +157,11 @@ class CatalogController extends Controller
                     ->map(fn (string $r) => ['value' => $r, 'label' => $r === 'L' ? 'Livre' : 'Até '.Curation::AGE_RATINGS[$r]])
                     ->values(),
                 'statuses' => collect(WorkStatus::cases())->map(fn (WorkStatus $s) => ['value' => $s->value, 'label' => $s->label()]),
-                'sorts' => collect(self::SORTS)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
+                'sorts' => collect($forYou ? [self::FOR_YOU => 'Para você'] + self::SORTS : self::SORTS)
+                    ->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
             ],
+            // Logado sem data de nascimento: convida a informar (recomendações são só para 18+).
+            'askBirthDate' => ! $kids && $user !== null && $user->age() === null,
         ])->withViewData(['seo' => new Seo(
             title: $kids ? 'Área infantil' : 'Ler online',
             description: $kids
@@ -152,6 +171,23 @@ class CatalogController extends Controller
             // Página filtrada/paginada não precisa ser indexada como página própria.
             index: $filled === [] && $works->currentPage() === 1,
         )]);
+    }
+
+    /**
+     * Ordena todas as obras do filtro com Recommendations::order e pagina em memória
+     * (o catálogo tem dezenas de obras, não milhares).
+     *
+     * @param  Builder<Work>  $query
+     * @return LengthAwarePaginator<int, Work>
+     */
+    private function paginateForYou(Request $request, Builder $query, User $user): LengthAwarePaginator
+    {
+        $ordered = Recommendations::order($user, (clone $query)->pluck('works.id')->map(fn ($id) => (int) $id)->all());
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $slice = array_slice($ordered, ($page - 1) * 24, 24);
+        $models = $query->whereIn('works.id', $slice)->get()->sortBy(fn (Work $w) => array_search($w->id, $slice, true))->values();
+
+        return (new LengthAwarePaginator($models, count($ordered), 24, $page, ['path' => $request->url()]))->withQueryString();
     }
 
     /**

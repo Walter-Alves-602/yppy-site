@@ -21,12 +21,14 @@ class CreateNewUser implements CreatesNewUsers
     {
         Validator::make($input, [
             ...$this->profileRules(),
+            'birth_date' => $this->birthDateRules(),
             'password' => $this->passwordRules(),
-        ])->validate();
+        ], $this->birthDateMessages(), ['birth_date' => 'data de nascimento'])->validate();
 
         return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
+            'birth_date' => $input['birth_date'],
             'password' => $input['password'],
         ]);
     }

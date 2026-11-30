@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ExternalLink } from '@lucide/vue';
 import CurationController from '@/actions/App/Http/Controllers/Admin/CurationController';
 import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
 import ReviewActions from '@/components/admin/ReviewActions.vue';
 import Heading from '@/components/Heading.vue';
+import { Button } from '@/components/ui/button';
 
 defineOptions({
     layout: {
@@ -61,6 +62,16 @@ defineProps<{
         portfolioUrl: string | null;
         createdAt: string | null;
     }[];
+    flagged: {
+        id: number;
+        title: string;
+        work: string;
+        pages: number;
+        publishedAt: string | null;
+        isPublished: boolean;
+        flag: string;
+        previewUrl: string;
+    }[];
     claims: {
         id: number;
         name: string;
@@ -94,6 +105,18 @@ const when = (iso: string | null) =>
               timeStyle: 'short',
           }).format(new Date(iso))
         : '';
+
+// Conferência: manter o capítulo ou tirá-lo do site (pede confirmação para tirar).
+const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
+    if (decision === 'remove' && !confirm(`Tirar "${title}" do site?`)) {
+        return;
+    }
+    router.post(
+        CurationController.resolveFlag.url(id),
+        { decision },
+        { preserveScroll: true },
+    );
+};
 </script>
 
 <template>
@@ -111,7 +134,8 @@ const when = (iso: string | null) =>
                 !chapters.length &&
                 !revisions.length &&
                 !applications.length &&
-                !claims.length
+                !claims.length &&
+                !flagged.length
             "
             class="rounded-2xl border p-10 text-center text-muted-foreground"
         >
@@ -346,6 +370,58 @@ const when = (iso: string | null) =>
                             CurationController.rejectApplication.form(app.id)
                         "
                     />
+                </li>
+            </ul>
+        </section>
+
+        <!-- Conferência pedida pela equipe (ex.: possível duplicata) -->
+        <section v-if="flagged.length" aria-labelledby="conferir">
+            <h2 id="conferir" class="mb-1 text-lg font-bold">
+                Para conferir ({{ flagged.length }})
+            </h2>
+            <p class="mb-4 text-sm text-muted-foreground">
+                Continuam no site até você decidir.
+            </p>
+            <ul class="space-y-4">
+                <li
+                    v-for="c in flagged"
+                    :key="c.id"
+                    class="space-y-3 rounded-2xl border p-5"
+                >
+                    <p
+                        class="text-sm font-medium text-amber-700 dark:text-amber-400"
+                    >
+                        {{ c.flag }}
+                    </p>
+                    <p>
+                        <strong>{{ c.title }}</strong>
+                        <span class="text-muted-foreground">
+                            · {{ c.work }} · {{ c.pages }} páginas · publicado
+                            em {{ when(c.publishedAt) }}</span
+                        >
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a
+                            :href="c.previewUrl"
+                            target="_blank"
+                            rel="noopener"
+                            class="mr-auto inline-flex items-center gap-1 text-sm underline underline-offset-4"
+                        >
+                            Ver capítulo <ExternalLink class="size-3.5" />
+                        </a>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            @click="resolveFlag(c.id, 'keep')"
+                            >Manter no site</Button
+                        >
+                        <Button
+                            size="sm"
+                            variant="destructive"
+                            @click="resolveFlag(c.id, 'remove', c.title)"
+                            >Tirar do site</Button
+                        >
+                    </div>
                 </li>
             </ul>
         </section>

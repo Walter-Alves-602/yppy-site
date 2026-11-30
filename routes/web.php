@@ -17,6 +17,7 @@ use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KidsModeController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReaderInteractionController;
 use App\Http\Controllers\SitemapController;
@@ -29,6 +30,11 @@ Route::get('/', HomeController::class)->name('home');
 // Leitura: mesmas URLs do site antigo (WordPress/Madara) para não perder Google e links compartilhados.
 Route::get('/leronline', [CatalogController::class, 'index'])->name('catalog');
 Route::get('/infantil', [CatalogController::class, 'kids'])->name('catalog.kids');
+// Modo Infantil (trava dos pais por código; ver App\Support\KidsMode).
+Route::get('/infantil/ativar', [KidsModeController::class, 'create'])->name('kids.activate.show');
+Route::post('/infantil/ativar', [KidsModeController::class, 'store'])->middleware('throttle:10,1')->name('kids.activate');
+Route::get('/infantil/sair', [KidsModeController::class, 'confirmExit'])->name('kids.exit.show');
+Route::post('/infantil/sair', [KidsModeController::class, 'exit'])->middleware('throttle:5,1')->name('kids.exit');
 Route::get('/autores', [CreatorController::class, 'index'])->name('creators.index');
 Route::get('/autores/{creator:slug}', [CreatorController::class, 'show'])->name('creators.show');
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -142,6 +148,7 @@ Route::middleware(['auth', 'verified', 'painel'])->prefix('admin')->name('admin.
         Route::post('autores/{application}/aprovar', 'approveApplication')->name('applications.approve');
         Route::post('autores/{application}/recusar', 'rejectApplication')->name('applications.reject');
         Route::post('autoria/{claim}/aprovar', 'approveClaim')->name('claims.approve');
+        Route::post('capitulos/{chapter:id}/conferir', 'resolveFlag')->name('chapters.flag');
         Route::post('autoria/{claim}/recusar', 'rejectClaim')->name('claims.reject');
     });
 });

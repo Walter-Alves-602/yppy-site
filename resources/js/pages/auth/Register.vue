@@ -62,6 +62,23 @@ defineOptions({
             </div>
 
             <div class="grid gap-2">
+                <Label for="birth_date">Data de nascimento</Label>
+                <Input
+                    id="birth_date"
+                    type="date"
+                    required
+                    :tabindex="2"
+                    autocomplete="bday"
+                    name="birth_date"
+                />
+                <p class="text-xs text-muted-foreground">
+                    Usamos para proteger leitores mais novos. Não aparece no seu
+                    perfil.
+                </p>
+                <InputError :message="errors.birth_date" />
+            </div>
+
+            <div class="grid gap-2">
                 <Label for="password">Senha</Label>
                 <PasswordInput
                     id="password"

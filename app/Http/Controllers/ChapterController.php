@@ -8,6 +8,7 @@ use App\Models\ChapterPage;
 use App\Models\Work;
 use App\Support\Curation;
 use App\Support\ReadingStats;
+use App\Support\Recommendations;
 use App\Support\Seo;
 use App\Support\ShareLinks;
 use Illuminate\Http\RedirectResponse;
@@ -68,6 +69,10 @@ class ChapterController extends Controller
         }
 
         if (! $ageGate && ($user = $request->user())) {
+            // Histórico para as recomendações "Para você" (só capítulos publicados).
+            if ($chapter->isPublished() && $work->isPublished()) {
+                Recommendations::record($user, $work->id, $chapter->id);
+            }
             $user->readingProgress()->updateOrCreate(
                 ['work_id' => $work->id],
                 ['chapter_id' => $chapter->id, 'page' => 1, 'read_at' => now()],

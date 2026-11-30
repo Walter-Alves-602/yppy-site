@@ -23,6 +23,11 @@ defineOptions({
     },
 });
 
+const props = defineProps<{
+    birthDate: string | null;
+    recommendationsEnabled: boolean;
+}>();
+
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 </script>
@@ -72,6 +77,45 @@ const user = computed(() => page.props.auth.user);
                 />
                 <InputError class="mt-2" :message="errors.email" />
             </div>
+
+            <div class="grid gap-2">
+                <Label for="birth_date">Data de nascimento</Label>
+                <Input
+                    id="birth_date"
+                    type="date"
+                    class="mt-1 block w-full"
+                    name="birth_date"
+                    :default-value="props.birthDate ?? ''"
+                    :required="props.birthDate !== null"
+                    autocomplete="bday"
+                />
+                <p
+                    v-if="!props.birthDate"
+                    class="text-sm text-muted-foreground"
+                >
+                    Informe para ver recomendações de leitura. Não aparece no
+                    seu perfil.
+                </p>
+                <InputError class="mt-2" :message="errors.birth_date" />
+            </div>
+
+            <label class="flex items-start gap-2 text-sm">
+                <input type="hidden" name="recommendations_enabled" value="0" />
+                <input
+                    type="checkbox"
+                    name="recommendations_enabled"
+                    value="1"
+                    :checked="props.recommendationsEnabled"
+                    class="mt-0.5"
+                />
+                <span>
+                    Mostrar recomendações com base no que eu li
+                    <span class="block text-muted-foreground">
+                        Usamos os gêneros, tags e estilos das obras que você
+                        leu. Não vale para menores de 18 anos.
+                    </span>
+                </span>
+            </label>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
                 <p class="-mt-4 text-sm text-muted-foreground">

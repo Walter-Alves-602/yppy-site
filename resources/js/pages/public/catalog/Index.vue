@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
-import { Search } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Lock, Search } from '@lucide/vue';
 import { computed, reactive, watch } from 'vue';
 import WorkCard from '@/components/public/WorkCard.vue';
 import type { WorkCardData } from '@/components/public/WorkCard.vue';
@@ -31,6 +31,7 @@ const props = defineProps<{
         nextUrl: string | null;
     };
     filters: Filters;
+    askBirthDate: boolean;
     options: {
         licensings: Option[];
         styles: Named[];
@@ -44,6 +45,7 @@ const props = defineProps<{
 }>();
 
 const isKids = computed(() => props.area === 'kids');
+const kidsMode = computed(() => Boolean(usePage().props.kidsMode));
 const form = reactive<Filters>({ ...props.filters });
 
 const named = (items: Named[]): Option[] =>
@@ -168,6 +170,16 @@ const sections = computed(() => [
                 }}
             </p>
 
+            <!-- Convite aos pais (só fora do Modo Infantil) -->
+            <Link
+                v-if="isKids && !kidsMode"
+                href="/infantil/ativar"
+                class="mt-5 inline-flex items-center gap-2 rounded-full bg-black px-5 py-2.5 font-bold text-yppy-amarelo hover:bg-yppy-roxo hover:text-white"
+            >
+                <Lock class="size-4" aria-hidden="true" />
+                Pais: ativar o Modo Infantil neste aparelho
+            </Link>
+
             <!-- Seções pelo vínculo com a Yppy -->
             <div
                 v-if="!isKids"
@@ -250,6 +262,17 @@ const sections = computed(() => [
     </div>
 
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-live="polite">
+        <p
+            v-if="askBirthDate"
+            class="mb-4 rounded-2xl bg-site-card p-3 text-sm"
+        >
+            Quer recomendações com base no que você lê?
+            <Link
+                href="/settings/profile"
+                class="font-bold text-site-link underline underline-offset-4"
+                >Informe sua data de nascimento no perfil.</Link
+            >
+        </p>
         <p class="text-sm text-site-muted">
             {{ pagination.total }}
             {{

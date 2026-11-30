@@ -55,7 +55,7 @@ final class Curation
     }
 
     /**
-     * @return array{works: int, chapters: int, revisions: int, applications: int, claims: int}
+     * @return array{works: int, chapters: int, revisions: int, applications: int, claims: int, flags: int}
      */
     public static function pending(): array
     {
@@ -65,6 +65,7 @@ final class Curation
             'revisions' => WorkRevision::where('status', ReviewStatus::Pending)->count(),
             'applications' => AuthorApplication::where('status', ReviewStatus::Pending)->count(),
             'claims' => AuthorshipClaim::where('status', ReviewStatus::Pending)->count(),
+            'flags' => Chapter::whereNotNull('review_flag')->count(),
         ];
     }
 

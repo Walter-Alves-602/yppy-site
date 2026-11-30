@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property int $position
  * @property ?string $volume
  * @property ?string $warning
+ * @property ?string $review_flag Pedido de conferência para a curadoria (não tira do ar)
  * @property int $views_count
  * @property ?CarbonImmutable $created_at
  * @property ?CarbonImmutable $updated_at

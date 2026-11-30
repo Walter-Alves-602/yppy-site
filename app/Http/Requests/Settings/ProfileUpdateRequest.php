@@ -19,6 +19,9 @@ class ProfileUpdateRequest extends FormRequest
         if (config('fortify.lowercase_usernames') && is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
         }
+        if ($this->has('recommendations_enabled')) {
+            $this->merge(['recommendations_enabled' => $this->boolean('recommendations_enabled')]);
+        }
     }
 
     /**
@@ -28,6 +31,26 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return $this->profileRules($this->user()->id) + [
+            // Contas antigas podem não ter; quem já informou não pode apagar.
+            'birth_date' => $this->birthDateRules(required: ($this->user()->getAttributes()['birth_date'] ?? null) !== null),
+            'recommendations_enabled' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->birthDateMessages();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['birth_date' => 'data de nascimento'];
     }
 }

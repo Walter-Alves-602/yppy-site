@@ -20,6 +20,8 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/Profile', [
+            'birthDate' => ($request->user()->getAttributes()['birth_date'] ?? null) ? $request->user()->birth_date?->toDateString() : null,
+            'recommendationsEnabled' => (bool) ($request->user()->getAttributes()['recommendations_enabled'] ?? true),
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
         ]);

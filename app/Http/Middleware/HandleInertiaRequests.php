@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Support\Curation;
+use App\Support\KidsMode;
 use App\Support\Pollen;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -62,6 +63,8 @@ class HandleInertiaRequests extends Middleware
             // Comentários denunciados aguardando análise (badge no menu); só para a equipe.
             'reportedComments' => fn () => $user?->isStaff() ? Comment::has('reports')->count() : 0,
             'pollenEnabled' => Pollen::enabled(),
+            // Modo Infantil ligado neste aparelho (a interface esconde o que não é da área infantil).
+            'kidsMode' => KidsMode::active($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

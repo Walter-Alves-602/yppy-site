@@ -5,6 +5,7 @@ import WorkCard from '@/components/public/WorkCard.vue';
 import type { WorkCardData } from '@/components/public/WorkCard.vue';
 
 defineProps<{
+    forYou: WorkCardData[];
     featured: WorkCardData[];
     popular: WorkCardData[];
     popularPeriod: 'month' | 'all';
@@ -152,6 +153,25 @@ const areas = [
                             }}</span>
                         </span>
                     </Link>
+                </li>
+            </ul>
+        </section>
+
+        <section v-if="forYou.length" aria-labelledby="para-voce">
+            <h2
+                id="para-voce"
+                class="font-mono text-2xl text-site-link sm:text-3xl"
+            >
+                Recomendadas para você
+            </h2>
+            <p class="mt-1 text-sm text-site-muted">
+                Com base nos gêneros e estilos do que você leu.
+            </p>
+            <ul
+                class="mt-6 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6"
+            >
+                <li v-for="work in forYou" :key="work.slug">
+                    <WorkCard :work="work" />
                 </li>
             </ul>
         </section>

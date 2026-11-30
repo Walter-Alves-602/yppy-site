@@ -6,6 +6,7 @@ use App\Http\Resources\WorkCardResource;
 use App\Models\Chapter;
 use App\Models\Work;
 use App\Support\ReadingStats;
+use App\Support\Recommendations;
 use App\Support\Seo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,7 +37,16 @@ class HomeController extends Controller
             ? $monthly
             : Work::published()->with('style')->orderByDesc('views_count')->limit(6)->get();
 
+        // "Recomendadas para você": só 18+ com histórico; tira o que a pessoa já leu.
+        $user = $request->user();
+        $forYou = [];
+        if (Recommendations::eligible($user, $request) && Recommendations::history($user) !== []) {
+            $ids = array_slice(Recommendations::order($user, Work::published()->pluck('id')->map(fn ($id) => (int) $id)->all(), excludeRead: true), 0, 6);
+            $forYou = Work::with('style')->whereIn('id', $ids)->get()->sortBy(fn (Work $w) => array_search($w->id, $ids, true))->values();
+        }
+
         return Inertia::render('public/Home', [
+            'forYou' => $cards($forYou),
             'featured' => $cards($featured),
             'popular' => $cards($popular),
             'popularPeriod' => $monthly->count() >= 3 ? 'month' : 'all',

@@ -23,6 +23,32 @@ trait ProfileValidationRules
     }
 
     /**
+     * Data de nascimento: idade mínima para ter conta (User::MIN_SIGNUP_AGE).
+     *
+     * @return array<int, string>
+     */
+    protected function birthDateRules(bool $required = true): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'date',
+            'after:1900-01-01',
+            'before_or_equal:'.now()->subYears(User::MIN_SIGNUP_AGE)->toDateString(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function birthDateMessages(): array
+    {
+        return [
+            'birth_date.before_or_equal' => 'Para criar uma conta é preciso ter pelo menos '.User::MIN_SIGNUP_AGE.' anos. Crianças podem ler a Área infantil sem conta.',
+            'birth_date.required' => 'Informe a sua data de nascimento.',
+        ];
+    }
+
+    /**
      * Get the validation rules used to validate user names.
      *
      * @return array<int, Unique|ValidationRule|array<mixed>|string>

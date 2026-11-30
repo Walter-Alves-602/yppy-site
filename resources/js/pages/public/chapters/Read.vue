@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Heart, TriangleAlert } from '@lucide/vue';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AgeRatingBadge from '@/components/public/AgeRatingBadge.vue';
 import CommentList from '@/components/public/CommentList.vue';
 import type {
@@ -43,6 +43,7 @@ const props = defineProps<{
 
 // Capítulo com aviso de conteúdo: o leitor confirma antes de ver as páginas.
 const accepted = ref(!props.chapter.warning);
+const kidsMode = computed(() => Boolean(usePage().props.kidsMode));
 
 const goTo = (url: string) => router.visit(url);
 
@@ -230,7 +231,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
     <!-- Curtir e compartilhar (geram Pólen) -->
     <div
-        v-if="shareUrl"
+        v-if="shareUrl && !kidsMode"
         class="mx-auto mt-10 flex max-w-4xl flex-wrap items-start gap-4 px-4"
     >
         <Form
@@ -302,7 +303,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </Link>
     </nav>
 
-    <div class="mx-auto mt-14 max-w-4xl px-4">
+    <div v-if="!kidsMode" class="mx-auto mt-14 max-w-4xl px-4">
         <CommentList :comments="comments" :interaction="interaction" />
     </div>
 </template>

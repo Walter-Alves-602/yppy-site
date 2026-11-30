@@ -80,6 +80,18 @@ class CurationController extends Controller
                     'portfolioUrl' => $a->portfolio_url,
                     'createdAt' => $a->created_at?->toIso8601String(),
                 ]),
+            // Capítulos marcados para conferência (ex.: possível duplicata). Continuam no ar até a decisão.
+            'flagged' => Chapter::whereNotNull('review_flag')->with('work:id,slug,title')->withCount('pages')->orderBy('work_id')->orderBy('position')->get()
+                ->map(fn (Chapter $c) => [
+                    'id' => $c->id,
+                    'title' => $c->displayTitle(),
+                    'work' => $c->work->title,
+                    'pages' => $c->pages_count,
+                    'publishedAt' => $c->published_at?->toIso8601String(),
+                    'isPublished' => $c->isPublished(),
+                    'flag' => $c->review_flag,
+                    'previewUrl' => route('chapters.show', [$c->work, $c]),
+                ]),
             'claims' => AuthorshipClaim::where('status', $pending)->with(['user:id,name,email', 'creator'])->oldest()->get()
                 ->map(fn (AuthorshipClaim $c) => [
                     'id' => $c->id,
@@ -167,6 +179,26 @@ class CurationController extends Controller
         $application->approve($request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
 
         return $this->done("{$application->user->name} agora é autor(a).");
+    }
+
+    /**
+     * Conferência pedida pela equipe: manter o capítulo no site ou tirá-lo do ar.
+     */
+    public function resolveFlag(Request $request, Chapter $chapter): RedirectResponse
+    {
+        abort_unless($request->user()->isReviewer() && $chapter->review_flag !== null, 403);
+        $keep = $request->validate(['decision' => ['required', Rule::in(['keep', 'remove'])]])['decision'] === 'keep';
+
+        if ($keep) {
+            $chapter->forceFill(['review_flag' => null])->save();
+
+            return $this->done("\"{$chapter->displayTitle()}\" continua no site.");
+        }
+
+        $chapter->reject($request->user(), 'Retirado do site na conferência da curadoria: '.$chapter->review_flag);
+        $chapter->forceFill(['review_flag' => null])->save();
+
+        return $this->done("\"{$chapter->displayTitle()}\" saiu do site.");
     }
 
     public function approveClaim(Request $request, AuthorshipClaim $claim): RedirectResponse

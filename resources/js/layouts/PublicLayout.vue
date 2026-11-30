@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Menu, X } from '@lucide/vue';
+import { Lock, Menu, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import florColorida from '../../images/brand/flor-colorida.svg';
 import logoBranco from '../../images/brand/logo-branco.svg';
@@ -25,6 +25,8 @@ const pollen = computed(() =>
     ),
 );
 const menuOpen = ref(false);
+// Modo Infantil: cabeçalho próprio, sem menu, conta nem links externos.
+const kidsMode = computed(() => Boolean(page.props.kidsMode));
 
 const nav = [
     { label: 'Ler online', href: '/leronline' },
@@ -51,7 +53,39 @@ const isCurrent = (href: string) => {
             Pular para o conteúdo
         </a>
 
-        <header class="border-b border-site-border bg-site-bg">
+        <!-- Modo Infantil ligado: faixa amarela bem visível para os pais reconhecerem -->
+        <header v-if="kidsMode" class="bg-yppy-amarelo text-black">
+            <div
+                class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6"
+            >
+                <Link
+                    href="/infantil"
+                    class="flex items-center gap-3"
+                    aria-label="Área infantil - início"
+                >
+                    <img
+                        :src="logoPrincipal"
+                        alt="Yppy Productions"
+                        class="h-12 w-auto sm:h-14"
+                        width="130"
+                        height="67"
+                    />
+                    <span
+                        class="rounded-full bg-black px-4 py-1.5 font-display text-lg text-yppy-amarelo"
+                        >Modo Infantil</span
+                    >
+                </Link>
+                <Link
+                    href="/infantil/sair"
+                    class="inline-flex items-center gap-2 rounded-full border-2 border-black px-4 py-1.5 text-sm font-bold hover:bg-black hover:text-yppy-amarelo"
+                >
+                    <Lock class="size-4" aria-hidden="true" /> Sair (só
+                    responsável)
+                </Link>
+            </div>
+        </header>
+
+        <header v-else class="border-b border-site-border bg-site-bg">
             <div
                 class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3 sm:px-6"
             >
@@ -191,7 +225,14 @@ const isCurrent = (href: string) => {
             <slot />
         </main>
 
-        <footer class="mt-16 bg-site-footer">
+        <footer v-if="kidsMode" class="mt-16 bg-yppy-amarelo text-black">
+            <p class="px-4 py-6 text-center font-mono text-sm">
+                © {{ new Date().getFullYear() }} Yppy Productions · Modo
+                Infantil
+            </p>
+        </footer>
+
+        <footer v-else class="mt-16 bg-site-footer">
             <div
                 class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:flex-row sm:justify-between sm:text-left"
             >
