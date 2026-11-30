@@ -14,8 +14,10 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\Work;
 use App\Models\WorkRevision;
+use App\Notifications\SubmittedForReview;
 use App\Support\Curation;
 use App\Support\Media\ImageOptimizer;
+use App\Support\TeamMail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -172,6 +174,7 @@ class WorkController extends Controller
         }
 
         $work->submitForReview();
+        TeamMail::send('curation', new SubmittedForReview('Obra', $work->title, $request->user()->name));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Obra enviada para a curadoria.']);
 
         return to_route('admin.works.edit', $work);
@@ -216,6 +219,7 @@ class WorkController extends Controller
 
         $revision = $work->revisions()->make(['changes' => $changes]);
         $revision->forceFill(['submitted_by' => $request->user()->id, 'status' => ReviewStatus::Pending])->save();
+        TeamMail::send('curation', new SubmittedForReview('Alteração de obra', $work->title, $request->user()->name));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Alterações enviadas para a curadoria. A versão no ar continua a mesma até a aprovação.']);
 

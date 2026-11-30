@@ -6,7 +6,9 @@ use App\Models\Chapter;
 use App\Models\Comment;
 use App\Models\CommentReport;
 use App\Models\Work;
+use App\Notifications\CommentReported;
 use App\Support\IpHash;
+use App\Support\TeamMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -58,10 +60,18 @@ class ReaderInteractionController extends Controller
 
         // user_id não é preenchível em massa: verifica e cria explicitamente.
         if (! $comment->reports()->where('user_id', $request->user()->id)->exists()) {
-            $comment->reports()->make($data)->forceFill(['user_id' => $request->user()->id])->save();
+            $report = $comment->reports()->make($data);
+            $report->forceFill(['user_id' => $request->user()->id])->save();
 
-            if ($comment->reports()->count() >= CommentReport::AUTO_HIDE_AT) {
+            $total = $comment->reports()->count();
+            $hidden = $total >= CommentReport::AUTO_HIDE_AT;
+            if ($hidden) {
                 $comment->forceFill(['status' => 'pending'])->save();
+            }
+
+            // Avisa a moderação na 1ª denúncia e quando o comentário sai do ar (sem um e-mail por denúncia).
+            if ($total === 1 || $total === CommentReport::AUTO_HIDE_AT) {
+                TeamMail::send('reports', new CommentReported($comment, $report, $total, $hidden));
             }
         }
 

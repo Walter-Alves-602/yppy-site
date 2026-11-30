@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Chapter;
 use App\Models\ChapterPage;
 use App\Models\Work;
+use App\Notifications\SubmittedForReview;
 use App\Support\Media\ImageOptimizer;
 use App\Support\Media\PageImageRule;
+use App\Support\TeamMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +137,7 @@ class ChapterController extends Controller
         return back();
     }
 
-    public function submit(Chapter $chapter): RedirectResponse
+    public function submit(Request $request, Chapter $chapter): RedirectResponse
     {
         Gate::authorize('update', $chapter);
         abort_unless(in_array($chapter->review_status, [ReviewStatus::Draft, ReviewStatus::Rejected], true), 422);
@@ -145,6 +147,7 @@ class ChapterController extends Controller
         }
 
         $chapter->submitForReview();
+        TeamMail::send('curation', new SubmittedForReview('Capítulo', "{$chapter->work->title} — {$chapter->displayTitle()}", $request->user()->name));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Capítulo enviado para a curadoria.']);
 
         return back();

@@ -6,13 +6,11 @@ use App\Models\ContactMessage;
 use App\Notifications\ContactMessageReceived;
 use App\Support\IpHash;
 use App\Support\Seo;
+use App\Support\TeamMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 class ContactController extends Controller
 {
@@ -52,14 +50,8 @@ class ContactController extends Controller
             'ip_hash' => IpHash::make($request->ip()),
         ])->save();
 
-        if ($to = config('yppy.contact_email')) {
-            try {
-                Notification::route('mail', $to)->notify(new ContactMessageReceived($contact));
-            } catch (Throwable $e) {
-                // A mensagem já está salva: o e-mail é só um aviso.
-                Log::warning('Falha ao enviar aviso de contato', ['id' => $contact->id, 'erro' => $e->getMessage()]);
-            }
-        }
+        // A mensagem já está salva (painel): o e-mail é só um aviso.
+        TeamMail::send('contact', new ContactMessageReceived($contact));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => self::SENT]);
 
