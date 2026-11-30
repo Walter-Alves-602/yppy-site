@@ -226,12 +226,20 @@ const areas = [
                 A Yppy acolhe obras autorais e ajuda novos talentos a crescer.
                 Conheça as formas de publicar com a gente.
             </p>
-            <Link
-                href="/colabore-com-a-yppy"
-                class="mt-6 inline-block rounded-full bg-white px-6 py-3 font-bold text-yppy-roxo hover:bg-black hover:text-white"
-            >
-                Colabore com a Yppy
-            </Link>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <Link
+                    href="/quero-ser-autor"
+                    class="inline-block rounded-full bg-white px-6 py-3 font-bold text-yppy-roxo hover:bg-black hover:text-white"
+                >
+                    Quero publicar minha HQ
+                </Link>
+                <Link
+                    href="/colabore-com-a-yppy"
+                    class="inline-block rounded-full border-2 border-white px-6 py-3 font-bold text-white hover:bg-white hover:text-yppy-roxo"
+                >
+                    Outras formas de colaborar
+                </Link>
+            </div>
         </section>
     </div>
 </template>

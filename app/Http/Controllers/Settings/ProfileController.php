@@ -21,6 +21,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/Profile', [
             'birthDate' => ($request->user()->getAttributes()['birth_date'] ?? null) ? $request->user()->birth_date?->toDateString() : null,
+            'username' => $request->user()->getAttributes()['username'] ?? null,
             'recommendationsEnabled' => (bool) ($request->user()->getAttributes()['recommendations_enabled'] ?? true),
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),

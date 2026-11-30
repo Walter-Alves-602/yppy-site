@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\PageController as AdminPages;
 use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomies;
 use App\Http\Controllers\Admin\UserController as AdminUsers;
 use App\Http\Controllers\Admin\WorkController as AdminWorks;
+use App\Http\Controllers\AuthorApplicationController;
 use App\Http\Controllers\AuthorshipClaimController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChapterController;
@@ -38,6 +39,8 @@ Route::post('/infantil/sair', [KidsModeController::class, 'exit'])->middleware('
 Route::get('/autores', [CreatorController::class, 'index'])->name('creators.index');
 Route::get('/autores/{creator:slug}', [CreatorController::class, 'show'])->name('creators.show');
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/quero-ser-autor', [AuthorApplicationController::class, 'create'])->name('author-application.create');
+    Route::post('/quero-ser-autor', [AuthorApplicationController::class, 'store'])->middleware('throttle:5,1')->name('author-application.store');
     Route::get('/autores/{creator:slug}/reivindicar', [AuthorshipClaimController::class, 'create'])->name('claims.create');
     Route::post('/autores/{creator:slug}/reivindicar', [AuthorshipClaimController::class, 'store'])->middleware('throttle:5,1')->name('claims.store');
 });
@@ -148,6 +151,8 @@ Route::middleware(['auth', 'verified', 'painel'])->prefix('admin')->name('admin.
         Route::post('autores/{application}/aprovar', 'approveApplication')->name('applications.approve');
         Route::post('autores/{application}/recusar', 'rejectApplication')->name('applications.reject');
         Route::post('autoria/{claim}/aprovar', 'approveClaim')->name('claims.approve');
+        Route::get('autores/{application}/obra', 'applicationFile')->name('applications.file');
+        Route::post('autores/{application}/autorizacao-dos-pais', 'guardianAuthorized')->name('applications.guardian');
         Route::post('capitulos/{chapter:id}/conferir', 'resolveFlag')->name('chapters.flag');
         Route::post('autoria/{claim}/recusar', 'rejectClaim')->name('claims.reject');
     });

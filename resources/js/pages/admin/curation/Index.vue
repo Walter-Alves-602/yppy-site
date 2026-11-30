@@ -58,10 +58,26 @@ defineProps<{
         id: number;
         name: string;
         email: string;
-        message: string;
+        artisticName: string | null;
+        workTitle: string | null;
+        age: number | null;
+        isMinor: boolean;
+        incompleteStory: boolean;
+        answers: Record<string, unknown>;
+        message: string | null;
         portfolioUrl: string | null;
+        workUrl: string | null;
+        fileUrl: string | null;
         createdAt: string | null;
     }[];
+    guardianPending: {
+        id: number;
+        name: string;
+        email: string;
+        workTitle: string | null;
+        approvedAt: string | null;
+    }[];
+    rejectionReasons: Option[];
     flagged: {
         id: number;
         title: string;
@@ -106,6 +122,69 @@ const when = (iso: string | null) =>
           }).format(new Date(iso))
         : '';
 
+// Rótulos das respostas do formulário "Quero publicar".
+const answerLabels: Record<string, string> = {
+    nome_artistico: 'Nome artístico',
+    data_nascimento: 'Data de nascimento',
+    idade: 'Idade no envio',
+    cidade: 'Cidade',
+    apresentacao: 'Apresentação',
+    links: 'Links do trabalho',
+    ja_publicou: 'Já publicou HQs?',
+    onde_publicou: 'Onde publicou',
+    titulo: 'Título',
+    participacao: 'Participação',
+    equipe: 'Equipe',
+    estilo: 'Estilo',
+    generos: 'Gêneros',
+    sinopse: 'Sinopse',
+    publico: 'Público',
+    temas_sensiveis: 'Temas sensíveis',
+    comprovacao_constancia: 'Comprovação de constância',
+    publicada_em_outro_lugar: 'Já publicada em outro lugar?',
+    onde_foi_publicada: 'Onde foi publicada',
+    autorizacoes: 'Autorizações',
+};
+const answerLabel = (key: string) => answerLabels[key] ?? key;
+const answerText = (value: unknown): string => {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+    if (typeof value === 'boolean') {
+        return value ? 'Sim' : 'Não';
+    }
+    if (Array.isArray(value)) {
+        return value.length
+            ? value
+                  .map((v) =>
+                      typeof v === 'object' && v !== null
+                          ? Object.values(v).filter(Boolean).join(' · ')
+                          : String(v),
+                  )
+                  .join('\n')
+            : '—';
+    }
+    if (typeof value === 'object') {
+        return 'Todas aceitas';
+    }
+
+    return String(value);
+};
+
+const guardianReceived = (id: number, name: string) => {
+    if (
+        confirm(
+            `Registrar a autorização dos pais de ${name}? As obras aprovadas vão ao ar na hora.`,
+        )
+    ) {
+        router.post(
+            CurationController.guardianAuthorized.url(id),
+            {},
+            { preserveScroll: true },
+        );
+    }
+};
+
 // Conferência: manter o capítulo ou tirá-lo do site (pede confirmação para tirar).
 const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
     if (decision === 'remove' && !confirm(`Tirar "${title}" do site?`)) {
@@ -135,7 +214,8 @@ const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
                 !revisions.length &&
                 !applications.length &&
                 !claims.length &&
-                !flagged.length
+                !flagged.length &&
+                !guardianPending.length
             "
             class="rounded-2xl border p-10 text-center text-muted-foreground"
         >
@@ -195,6 +275,7 @@ const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
                             :reject="
                                 CurationController.rejectWork.form(work.id)
                             "
+                            :reasons="rejectionReasons"
                             :classification="{
                                 ageRatings,
                                 licensings,
@@ -249,6 +330,7 @@ const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
                         :reject="
                             CurationController.rejectChapter.form(chapter.id)
                         "
+                        :reasons="rejectionReasons"
                     />
                 </li>
             </ul>
@@ -334,10 +416,10 @@ const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
             </ul>
         </section>
 
-        <!-- Pedidos para virar autor -->
+        <!-- Pedidos para publicar na Yppy ("Quero ser autor") -->
         <section v-if="applications.length" aria-labelledby="autores">
             <h2 id="autores" class="mb-4 text-lg font-bold">
-                Pedidos para virar autor ({{ applications.length }})
+                Pedidos para publicar ({{ applications.length }})
             </h2>
             <ul class="space-y-4">
                 <li
@@ -345,22 +427,72 @@ const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
                     :key="app.id"
                     class="space-y-3 rounded-2xl border p-5"
                 >
-                    <p class="font-bold">
-                        {{ app.name }}
-                        <span class="font-normal text-muted-foreground">
-                            ({{ app.email }})
-                        </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-lg font-bold">
+                            {{ app.workTitle ?? 'Pedido para virar autor' }}
+                        </p>
+                        <span
+                            v-if="app.isMinor"
+                            class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900"
+                            >Autor menor de idade ({{ app.age }} anos)</span
+                        >
+                        <span
+                            v-if="app.incompleteStory"
+                            class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900"
+                            >Pede publicação em andamento</span
+                        >
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        {{ app.artisticName ?? app.name }} ({{ app.email
+                        }}<template v-if="app.age !== null">
+                            · {{ app.age }} anos</template
+                        >) · enviado em {{ when(app.createdAt) }}
                     </p>
-                    <p class="text-sm whitespace-pre-line">{{ app.message }}</p>
-                    <a
-                        v-if="app.portfolioUrl"
-                        :href="app.portfolioUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 text-sm underline underline-offset-4"
+
+                    <div class="flex flex-wrap gap-3 text-sm">
+                        <a
+                            v-if="app.fileUrl"
+                            :href="app.fileUrl"
+                            class="inline-flex items-center gap-1 font-bold underline underline-offset-4"
+                            >Baixar a obra</a
+                        >
+                        <a
+                            v-if="app.workUrl"
+                            :href="app.workUrl"
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            class="inline-flex items-center gap-1 font-bold underline underline-offset-4"
+                        >
+                            Abrir a obra (link)
+                            <ExternalLink class="size-3.5" />
+                        </a>
+                    </div>
+
+                    <details
+                        v-if="Object.keys(app.answers).length"
+                        class="text-sm"
                     >
-                        Portfólio <ExternalLink class="size-3.5" />
-                    </a>
+                        <summary class="cursor-pointer font-medium">
+                            Todas as respostas
+                        </summary>
+                        <dl class="mt-2 grid gap-2 sm:grid-cols-[220px_1fr]">
+                            <template
+                                v-for="(value, key) in app.answers"
+                                :key="key"
+                            >
+                                <dt class="font-medium text-muted-foreground">
+                                    {{ answerLabel(String(key)) }}
+                                </dt>
+                                <dd class="m-0 whitespace-pre-line">
+                                    {{ answerText(value) }}
+                                </dd>
+                            </template>
+                        </dl>
+                    </details>
+                    <p v-else class="text-sm whitespace-pre-line">
+                        {{ app.message }}
+                    </p>
+
                     <ReviewActions
                         :id-prefix="`autor-${app.id}`"
                         :approve="
@@ -369,7 +501,38 @@ const resolveFlag = (id: number, decision: 'keep' | 'remove', title = '') => {
                         :reject="
                             CurationController.rejectApplication.form(app.id)
                         "
+                        :reasons="rejectionReasons"
                     />
+                </li>
+            </ul>
+        </section>
+
+        <!-- Autores menores aprovados: esperando a autorização dos pais -->
+        <section v-if="guardianPending.length" aria-labelledby="autorizacao">
+            <h2 id="autorizacao" class="mb-1 text-lg font-bold">
+                Autorização dos pais pendente ({{ guardianPending.length }})
+            </h2>
+            <p class="mb-4 text-sm text-muted-foreground">
+                Sem a autorização, as obras aprovadas só vão ao ar quando o
+                autor fizer 18 anos. Ao registrar, elas são publicadas na hora.
+            </p>
+            <ul class="space-y-3">
+                <li
+                    v-for="g in guardianPending"
+                    :key="g.id"
+                    class="flex flex-wrap items-center gap-3 rounded-2xl border p-4"
+                >
+                    <p class="mr-auto text-sm">
+                        <strong>{{ g.name }}</strong> ({{ g.email }}) ·
+                        {{ g.workTitle }} · aprovado em
+                        {{ when(g.approvedAt) }}
+                    </p>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        @click="guardianReceived(g.id, g.name)"
+                        >Autorização recebida</Button
+                    >
                 </li>
             </ul>
         </section>

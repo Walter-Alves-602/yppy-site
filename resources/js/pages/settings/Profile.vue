@@ -24,6 +24,7 @@ defineOptions({
 });
 
 const props = defineProps<{
+    username: string | null;
     birthDate: string | null;
     recommendationsEnabled: boolean;
 }>();
@@ -76,6 +77,24 @@ const user = computed(() => page.props.auth.user);
                     placeholder="E-mail"
                 />
                 <InputError class="mt-2" :message="errors.email" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="username">Nick</Label>
+                <Input
+                    id="username"
+                    class="mt-1 block w-full"
+                    name="username"
+                    :default-value="props.username ?? ''"
+                    maxlength="30"
+                    autocomplete="nickname"
+                    placeholder="ex.: ana_desenha"
+                />
+                <p class="text-sm text-muted-foreground">
+                    Outras pessoas usam o seu nick para indicar você como
+                    coautor de uma obra. Também serve para entrar no site.
+                </p>
+                <InputError class="mt-2" :message="errors.username" />
             </div>
 
             <div class="grid gap-2">

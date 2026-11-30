@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 
 /*
  * Aprovar / recusar um item da curadoria.
- * - Recusar exige observação (o autor lê para ajustar).
+ * - Recusar: com reasons, marca motivos padronizados (+ observação opcional);
+ *   sem reasons, exige observação. O autor recebe por e-mail.
  * - Com classification (obras), aprovar exige classificação indicativa,
  *   justificativa (exceto Livre) e vínculo; área infantil só com Livre.
  */
@@ -25,6 +26,8 @@ const props = defineProps<{
         isKids: boolean;
         licensing: string | null;
     };
+    // Motivos padronizados de recusa (vão no e-mail automático ao autor).
+    reasons?: Option[];
 }>();
 
 const rejecting = ref(false);
@@ -129,14 +132,36 @@ const ageRating = ref(props.classification?.ageRating ?? '');
             class="grid gap-2"
             #default="{ errors, processing }"
         >
+            <fieldset v-if="reasons?.length" class="grid gap-1.5">
+                <legend class="mb-1 text-sm font-medium">
+                    Motivos (vão no e-mail para o autor)
+                </legend>
+                <label
+                    v-for="r in reasons"
+                    :key="r.value"
+                    class="flex items-start gap-2 text-sm"
+                >
+                    <input
+                        type="checkbox"
+                        name="reasons[]"
+                        :value="r.value"
+                        class="mt-0.5"
+                    />
+                    {{ r.label }}
+                </label>
+            </fieldset>
             <Label :for="`${idPrefix}-notes`">
-                Motivo da recusa (o autor vai ler)
+                {{
+                    reasons?.length
+                        ? 'Observação (opcional)'
+                        : 'Motivo da recusa (o autor vai ler)'
+                }}
             </Label>
             <textarea
                 :id="`${idPrefix}-notes`"
                 name="notes"
                 rows="3"
-                required
+                :required="!reasons?.length"
                 maxlength="2000"
                 class="rounded-md border bg-background px-3 py-2 text-sm"
             />
