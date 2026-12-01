@@ -100,7 +100,8 @@ class AuthorApplicationTest extends TestCase
 
     public function test_coauthors_by_nick_and_unknown_nicks_are_refused(): void
     {
-        User::factory()->create(['username' => 'beto_cores', 'name' => 'Beto']);
+        // Nick com maiúsculas é encontrado mesmo digitado em minúsculas.
+        User::factory()->create(['username' => 'Beto_Cores', 'name' => 'Beto']);
         $reader = User::factory()->create(['birth_date' => '1995-03-10']);
 
         $this->actingAs($reader)->post('/quero-ser-autor', $this->payload(['coauthors' => [['account' => '@ninguem', 'role' => 'cores']]]))
@@ -112,7 +113,7 @@ class AuthorApplicationTest extends TestCase
         ]]))->assertSessionHasNoErrors();
 
         $team = AuthorApplication::firstOrFail()->answers['equipe'];
-        $this->assertSame(['nome' => 'Beto', 'conta' => '@beto_cores', 'funcao' => 'Cores'], $team[0]);
+        $this->assertSame(['nome' => 'Beto', 'conta' => '@Beto_Cores', 'funcao' => 'Cores'], $team[0]);
         $this->assertNull($team[1]['conta']);
     }
 
@@ -212,7 +213,8 @@ class AuthorApplicationTest extends TestCase
 
         $this->actingAs($reader)->patch('/settings/profile', ['name' => $reader->name, 'email' => $reader->email, 'birth_date' => '1995-03-10', 'username' => '@Ana_Desenha'])
             ->assertSessionHasNoErrors();
-        $this->assertSame('ana_desenha', $reader->fresh()->username);
+        // Mantém as maiúsculas; "ana_desenha" (abaixo) conta como repetido.
+        $this->assertSame('Ana_Desenha', $reader->fresh()->username);
 
         $other = User::factory()->create();
         $this->actingAs($other)->patch('/settings/profile', ['name' => $other->name, 'email' => $other->email, 'username' => 'ana_desenha'])

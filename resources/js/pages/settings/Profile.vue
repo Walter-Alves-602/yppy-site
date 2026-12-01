@@ -89,11 +89,15 @@ const user = computed(() => page.props.auth.user);
                     :default-value="props.username ?? ''"
                     maxlength="30"
                     autocomplete="nickname"
-                    placeholder="ex.: ana_desenha"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="ex.: Ana_Desenha"
                 />
                 <p class="text-sm text-muted-foreground">
-                    Outras pessoas usam o seu nick para indicar você como
-                    coautor de uma obra. Também serve para entrar no site.
+                    De 3 a 30 caracteres: letras sem acento, números, ponto e
+                    sublinhado (_). Ele aparece nos seus comentários, serve para
+                    outras pessoas indicarem você como coautor e para entrar no
+                    site.
                 </p>
                 <InputError class="mt-2" :message="errors.username" />
             </div>

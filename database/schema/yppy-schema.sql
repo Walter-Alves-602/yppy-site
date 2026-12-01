@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-12-01 21:20
+-- Gerado a partir de database/migrations em 2026-12-01 21:50
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -169,7 +169,7 @@ alter table `contact_messages` add index `contact_messages_read_at_index`(`read_
 create table `styles` (`id` bigint unsigned not null auto_increment primary key, `slug` varchar(255) not null, `name` varchar(255) not null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 alter table `styles` add unique `styles_slug_unique`(`slug`);
 alter table `styles` add unique `styles_name_unique`(`name`);
-insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-12-01 21:20:35', 'HQ', 'hq', '2026-12-01 21:20:35'), ('2026-12-01 21:20:35', 'Mangá', 'manga', '2026-12-01 21:20:35'), ('2026-12-01 21:20:35', 'Tirinha', 'tirinha', '2026-12-01 21:20:35'), ('2026-12-01 21:20:35', 'Webtoon', 'webtoon', '2026-12-01 21:20:35');
+insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-12-01 21:50:23', 'HQ', 'hq', '2026-12-01 21:50:23'), ('2026-12-01 21:50:23', 'Mangá', 'manga', '2026-12-01 21:50:23'), ('2026-12-01 21:50:23', 'Tirinha', 'tirinha', '2026-12-01 21:50:23'), ('2026-12-01 21:50:23', 'Webtoon', 'webtoon', '2026-12-01 21:50:23');
 alter table `works` add `style_id` bigint unsigned null after `status`;
 alter table `works` add constraint `works_style_id_foreign` foreign key (`style_id`) references `styles` (`id`) on delete set null;
 alter table `works` add `licensing` varchar(20) null after `style_id`;
@@ -257,6 +257,8 @@ alter table `users` add index `users_deletion_requested_at_index`(`deletion_requ
 -- 2026_12_02_000003_add_has_password_to_users
 alter table `users` add `has_password` tinyint(1) not null default '1' after `password`;
 
+-- 2026_12_02_000005_clean_legacy_usernames
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -282,6 +284,7 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_12_01_000003_expand_author_applications', 1),
   ('2026_12_02_000001_add_google_id_to_users', 1),
   ('2026_12_02_000002_add_deletion_requested_at_to_users', 1),
-  ('2026_12_02_000003_add_has_password_to_users', 1);
+  ('2026_12_02_000003_add_has_password_to_users', 1),
+  ('2026_12_02_000005_clean_legacy_usernames', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

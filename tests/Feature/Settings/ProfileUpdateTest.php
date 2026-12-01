@@ -43,6 +43,49 @@ class ProfileUpdateTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_nickname_keeps_uppercase_and_only_allows_valid_characters()
+    {
+        $user = User::factory()->create();
+        $save = fn (string $nick) => $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'username' => $nick,
+        ]);
+
+        $save('@Ana_Desenha')->assertSessionHasNoErrors();
+        $this->assertSame('Ana_Desenha', $user->refresh()->username);
+
+        foreach (['Ana Desenha', 'João', 'ab', 'ana-desenha', str_repeat('a', 31)] as $invalid) {
+            $save($invalid)->assertSessionHasErrors('username');
+        }
+        $this->assertSame('Ana_Desenha', $user->refresh()->username);
+
+        // A própria pessoa pode só trocar as maiúsculas do apelido.
+        $save('ANA_DESENHA')->assertSessionHasNoErrors();
+        $this->assertSame('ANA_DESENHA', $user->refresh()->username);
+    }
+
+    public function test_nickname_cannot_repeat_another_one_with_different_case()
+    {
+        User::factory()->create(['username' => 'AnaDesenha']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'username' => 'anadesenha',
+        ])->assertSessionHasErrors('username');
+    }
+
+    public function test_login_with_nickname_ignores_case()
+    {
+        $user = User::factory()->create(['username' => 'AnaDesenha']);
+
+        $this->post(route('login.store'), ['email' => 'anadesenha', 'password' => 'password']);
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in()
     {
         $user = User::factory()->create();

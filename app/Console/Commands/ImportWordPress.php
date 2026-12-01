@@ -6,6 +6,7 @@ use App\Enums\ReviewStatus;
 use App\Enums\Role;
 use App\Support\IpHash;
 use App\Support\Legacy\SqlDumpReader;
+use App\Support\Nickname;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -123,7 +124,7 @@ class ImportWordPress extends Command
             $rows[] = [
                 'legacy_wp_id' => (int) $u['ID'],
                 'name' => Str::limit(trim((string) $u['display_name']) ?: ($fullName ?: $login), 255, ''),
-                'username' => str_contains($login, '@') ? null : Str::limit($login, 60, ''),
+                'username' => Nickname::fromLegacy($login),
                 'email' => Str::lower(trim((string) $u['user_email'])),
                 // Contas antigas já estavam em uso: não obrigamos a verificar o e-mail de novo.
                 'email_verified_at' => $registered,
@@ -134,6 +135,17 @@ class ImportWordPress extends Command
                 'created_at' => $registered,
                 'updated_at' => $this->now,
             ];
+        }
+
+        // Dois logins antigos podem virar o mesmo apelido (ex.: "Ana" e "ana"): só o primeiro fica.
+        $seen = [];
+        foreach ($rows as $i => $row) {
+            $key = $row['username'] === null ? null : Str::lower($row['username']);
+            if ($key !== null && isset($seen[$key])) {
+                $rows[$i]['username'] = null;
+            } elseif ($key !== null) {
+                $seen[$key] = true;
+            }
         }
 
         $duplicates = collect($rows)->countBy('email')->filter(fn ($n) => $n > 1);

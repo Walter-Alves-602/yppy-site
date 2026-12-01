@@ -9,6 +9,7 @@ use App\Models\Genre;
 use App\Models\Style;
 use App\Models\User;
 use App\Notifications\AuthorApplicationSubmitted;
+use App\Support\Nickname;
 use App\Support\Seo;
 use App\Support\TeamMail;
 use Carbon\CarbonImmutable;
@@ -208,8 +209,9 @@ class AuthorApplicationController extends Controller
 
             $linked = null;
             if ($account !== '') {
-                $handle = ltrim($account, '@');
-                $linked = User::where('username', $handle)->orWhere('email', $handle)->first();
+                // Apelido ou e-mail, sem diferenciar maiúsculas ("@anadesenha" encontra "AnaDesenha").
+                $linked = Nickname::find($account)
+                    ?? User::whereRaw('lower(email) = ?', [mb_strtolower(ltrim($account, '@'))])->first();
                 if (! $linked) {
                     throw ValidationException::withMessages([
                         "coauthors.{$i}.account" => "Não encontramos a conta \"{$account}\". Confira o nick (ou e-mail) ou deixe só o nome.",
