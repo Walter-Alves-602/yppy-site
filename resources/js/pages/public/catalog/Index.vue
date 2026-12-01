@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Lock, Search } from '@lucide/vue';
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import WorkCard from '@/components/public/WorkCard.vue';
 import type { WorkCardData } from '@/components/public/WorkCard.vue';
 
@@ -99,6 +99,12 @@ const selects = computed(() => {
 
     return all.filter((f) => f.items.length);
 });
+
+// Celular: filtros recolhidos atrás de um botão (no computador ficam sempre à mostra).
+const filtersOpen = ref(false);
+const activeSelects = computed(
+    () => selects.value.filter((f) => form[f.key] !== '').length,
+);
 
 const hasFilters = computed(() =>
     Object.entries(form).some(
@@ -206,6 +212,7 @@ const sections = computed(() => [
             </div>
 
             <form
+                id="filtros-catalogo"
                 class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 role="search"
                 @submit.prevent="apply"
@@ -225,7 +232,24 @@ const sections = computed(() => [
                     />
                 </label>
 
-                <label v-for="f in selects" :key="f.key">
+                <button
+                    type="button"
+                    class="rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-left font-bold sm:hidden"
+                    :aria-expanded="filtersOpen"
+                    aria-controls="filtros-catalogo"
+                    @click="filtersOpen = !filtersOpen"
+                >
+                    {{ filtersOpen ? 'Esconder filtros' : 'Filtros' }}
+                    <template v-if="activeSelects">
+                        ({{ activeSelects }})</template
+                    >
+                </button>
+
+                <label
+                    v-for="f in selects"
+                    :key="f.key"
+                    :class="filtersOpen ? '' : 'hidden sm:block'"
+                >
                     <span class="sr-only">{{ f.label }}</span>
                     <select
                         v-model="form[f.key]"
@@ -242,7 +266,7 @@ const sections = computed(() => [
                     </select>
                 </label>
 
-                <label>
+                <label :class="filtersOpen ? '' : 'hidden sm:block'">
                     <span class="sr-only">Ordenar por</span>
                     <select
                         v-model="form.ordem"

@@ -30,7 +30,7 @@ import InputError from '@/components/InputError.vue';
                     required
                     autocomplete="off"
                     autofocus
-                    class="rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-2xl tracking-[0.5em]"
+                    class="w-full min-w-0 rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-2xl tracking-[0.5em]"
                 />
                 <InputError :message="errors.pin" />
             </div>

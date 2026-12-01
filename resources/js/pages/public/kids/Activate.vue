@@ -19,7 +19,9 @@ import InputError from '@/components/InputError.vue';
         </div>
     </div>
 
-    <div class="mx-auto grid max-w-3xl gap-10 px-4 py-10 sm:px-6">
+    <div
+        class="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 sm:px-6"
+    >
         <section aria-labelledby="como-funciona" class="space-y-3">
             <h2 id="como-funciona" class="font-mono text-2xl text-site-link">
                 Como funciona
@@ -70,7 +72,7 @@ import InputError from '@/components/InputError.vue';
                         maxlength="4"
                         required
                         autocomplete="off"
-                        class="rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-2xl tracking-[0.5em]"
+                        class="w-full min-w-0 rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-2xl tracking-[0.5em]"
                     />
                     <InputError :message="errors.pin" />
                 </div>
@@ -87,7 +89,7 @@ import InputError from '@/components/InputError.vue';
                         maxlength="4"
                         required
                         autocomplete="off"
-                        class="rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-2xl tracking-[0.5em]"
+                        class="w-full min-w-0 rounded-full border border-site-border bg-site-bg px-4 py-2.5 text-2xl tracking-[0.5em]"
                     />
                 </div>
             </div>

@@ -242,7 +242,10 @@ const isCurrent = (href: string) => {
                         © {{ new Date().getFullYear() }} Yppy Productions
                     </p>
                 </div>
-                <nav class="flex gap-5 text-sm" aria-label="Rodapé">
+                <nav
+                    class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm sm:justify-end"
+                    aria-label="Rodapé"
+                >
                     <Link
                         v-for="item in nav"
                         :key="item.href"
