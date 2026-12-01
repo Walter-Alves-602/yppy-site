@@ -46,4 +46,10 @@ class WorkPolicy
     {
         return $user->hasRole(Role::Admin);
     }
+
+    /** Restaurar obra removida (lixeira). */
+    public function restore(User $user, Work $work): bool
+    {
+        return $user->hasRole(Role::Admin);
+    }
 }

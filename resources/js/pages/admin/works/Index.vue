@@ -36,7 +36,14 @@ const props = defineProps<{
     filters: { q: string; curadoria: string };
     reviewStatuses: { value: string; label: string }[];
     canCreate: boolean;
+    removed: { id: number; title: string; deletedAt: string | null }[];
 }>();
+
+const restore = (work: { id: number; title: string }) => {
+    if (confirm(`Restaurar "${work.title}"? Ela volta ao site como estava.`)) {
+        router.post(WorkController.restore.url(work.id));
+    }
+};
 
 const form = reactive({ ...props.filters });
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -146,5 +153,33 @@ const formatDate = (iso: string | null) =>
         </ul>
 
         <Pagination :links="works.links" />
+
+        <!-- Lixeira (só administradores) -->
+        <details v-if="removed.length" class="rounded-2xl border p-4">
+            <summary class="cursor-pointer font-bold">
+                Obras removidas ({{ removed.length }})
+            </summary>
+            <p class="mt-2 text-sm text-muted-foreground">
+                Obras removidas não aparecem no site. Restaurar traz de volta a
+                obra com todos os capítulos.
+            </p>
+            <ul class="mt-3 divide-y">
+                <li
+                    v-for="work in removed"
+                    :key="work.id"
+                    class="flex flex-wrap items-center justify-between gap-3 py-2"
+                >
+                    <div class="min-w-0">
+                        <p class="truncate font-medium">{{ work.title }}</p>
+                        <p class="text-sm text-muted-foreground">
+                            Removida em {{ formatDate(work.deletedAt) }}
+                        </p>
+                    </div>
+                    <Button variant="outline" size="sm" @click="restore(work)"
+                        >Restaurar</Button
+                    >
+                </li>
+            </ul>
+        </details>
     </div>
 </template>

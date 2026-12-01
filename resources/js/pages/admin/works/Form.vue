@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { Form, Head, Link } from '@inertiajs/vue3';
 import { ExternalLink, Plus, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ChapterController from '@/actions/App/Http/Controllers/Admin/ChapterController';
@@ -9,6 +9,16 @@ import ReviewStatusBadge from '@/components/admin/ReviewStatusBadge.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -110,14 +120,15 @@ const fieldLabels: Record<string, string> = {
     release_year: 'ano',
 };
 
-const remove = () => {
-    if (
-        props.work &&
-        confirm(`Remover "${props.work.title}"? Ela sai do site imediatamente.`)
-    ) {
-        router.delete(WorkController.destroy.url(props.work.id));
-    }
-};
+// Remover obra: só com o título digitado (o servidor confere de novo).
+const removeOpen = ref(false);
+const confirmTitle = ref('');
+const normalize = (s: string) => s.trim().toLocaleLowerCase('pt-BR');
+const titleMatches = computed(
+    () =>
+        !!props.work &&
+        normalize(confirmTitle.value) === normalize(props.work.title),
+);
 </script>
 
 <template>
@@ -370,6 +381,7 @@ const remove = () => {
                     </select>
                     <InputError :message="errors.style_id" />
                 </div>
+                <p class="text-sm font-medium">Gêneros</p>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <label
                         v-for="g in options.genres"
@@ -385,24 +397,24 @@ const remove = () => {
                         {{ g.name }}
                     </label>
                 </div>
-                <div
-                    v-if="options.tags.length"
-                    class="grid grid-cols-2 gap-2 border-t pt-4 sm:grid-cols-3"
-                >
-                    <label
-                        v-for="t in options.tags"
-                        :key="t.id"
-                        class="flex items-center gap-2 text-sm"
-                    >
-                        <input
-                            type="checkbox"
-                            name="tags[]"
-                            :value="t.id"
-                            :checked="work?.tags.includes(t.id)"
-                        />
-                        {{ t.name }} (tag)
-                    </label>
-                </div>
+                <template v-if="options.tags.length">
+                    <p class="text-sm font-medium">Tags</p>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <label
+                            v-for="t in options.tags"
+                            :key="t.id"
+                            class="flex items-center gap-2 text-sm"
+                        >
+                            <input
+                                type="checkbox"
+                                name="tags[]"
+                                :value="t.id"
+                                :checked="work?.tags.includes(t.id)"
+                            />
+                            {{ t.name }}
+                        </label>
+                    </div>
+                </template>
             </fieldset>
 
             <!-- Créditos -->
@@ -707,9 +719,63 @@ const remove = () => {
         </Form>
 
         <div v-if="work && permissions.delete" class="border-t pt-6">
-            <Button variant="destructive" type="button" @click="remove">
-                Remover obra
-            </Button>
+            <Dialog v-model:open="removeOpen">
+                <DialogTrigger as-child>
+                    <Button
+                        variant="destructive"
+                        type="button"
+                        data-test="remove-work-button"
+                    >
+                        Remover obra
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <Form
+                        v-bind="WorkController.destroy.form(work.id)"
+                        class="space-y-6"
+                        v-slot="{ errors, processing }"
+                    >
+                        <DialogHeader class="space-y-3">
+                            <DialogTitle
+                                >Remover "{{ work.title }}"?</DialogTitle
+                            >
+                            <DialogDescription>
+                                A obra e os capítulos saem do site na hora. Ela
+                                fica em "Obras removidas", na lista de obras, e
+                                um administrador pode restaurá-la.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div class="grid gap-2">
+                            <Label for="confirm_title"
+                                >Para confirmar, digite o título da obra</Label
+                            >
+                            <Input
+                                id="confirm_title"
+                                v-model="confirmTitle"
+                                name="confirm_title"
+                                autocomplete="off"
+                                :placeholder="work.title"
+                            />
+                            <InputError :message="errors.confirm_title" />
+                        </div>
+                        <DialogFooter class="gap-2">
+                            <DialogClose as-child>
+                                <Button variant="secondary" type="button"
+                                    >Cancelar</Button
+                                >
+                            </DialogClose>
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                :disabled="processing || !titleMatches"
+                                data-test="confirm-remove-work-button"
+                            >
+                                Remover obra
+                            </Button>
+                        </DialogFooter>
+                    </Form>
+                </DialogContent>
+            </Dialog>
         </div>
     </div>
 </template>

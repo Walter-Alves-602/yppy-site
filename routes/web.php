@@ -103,6 +103,7 @@ Route::middleware(['auth', 'verified', 'painel'])->prefix('admin')->name('admin.
     Route::put('obras/{work:id}', [AdminWorks::class, 'update'])->name('works.update');
     Route::post('obras/{work:id}/enviar', [AdminWorks::class, 'submit'])->name('works.submit');
     Route::delete('obras/{work:id}', [AdminWorks::class, 'destroy'])->name('works.destroy');
+    Route::post('obras/{id}/restaurar', [AdminWorks::class, 'restore'])->whereNumber('id')->name('works.restore');
 
     // Capítulos (autor nas próprias obras; equipe em todas). Páginas: uma por requisição.
     Route::controller(AdminChapters::class)->group(function () {

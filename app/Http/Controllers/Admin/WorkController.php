@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ReviewStatus;
+use App\Enums\Role;
 use App\Enums\WorkLicensing;
 use App\Enums\WorkStatus;
 use App\Http\Controllers\Controller;
@@ -65,6 +66,14 @@ class WorkController extends Controller
             'filters' => ['q' => $filters['q'] ?? '', 'curadoria' => $filters['curadoria'] ?? ''],
             'reviewStatuses' => collect(ReviewStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()]),
             'canCreate' => $user->can('create', Work::class),
+            // Lixeira: obras removidas que um administrador pode restaurar.
+            'removed' => $user->hasRole(Role::Admin)
+                ? Work::onlyTrashed()->latest('deleted_at')->get(['id', 'title', 'deleted_at'])->map(fn (Work $w) => [
+                    'id' => $w->id,
+                    'title' => $w->title,
+                    'deletedAt' => $w->deleted_at?->toIso8601String(),
+                ])
+                : [],
         ]);
     }
 
@@ -180,14 +189,34 @@ class WorkController extends Controller
         return to_route('admin.works.edit', $work);
     }
 
-    public function destroy(Work $work): RedirectResponse
+    /**
+     * Remove a obra do site (soft delete). Exige digitar o título; fica em "Obras removidas"
+     * e um administrador pode restaurá-la.
+     */
+    public function destroy(Request $request, Work $work): RedirectResponse
     {
         Gate::authorize('delete', $work);
 
+        $typed = Str::lower(trim((string) $request->input('confirm_title')));
+        if ($typed !== Str::lower(trim($work->title))) {
+            return back()->withErrors(['confirm_title' => 'Digite o título da obra exatamente como aparece para confirmar.']);
+        }
+
         $work->delete();
-        Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$work->title}\" foi removida."]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$work->title}\" foi removida. Dá para restaurar em \"Obras removidas\"."]);
 
         return to_route('admin.works.index');
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $work = Work::onlyTrashed()->findOrFail($id);
+        Gate::authorize('restore', $work);
+
+        $work->restore();
+        Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$work->title}\" foi restaurada."]);
+
+        return to_route('admin.works.edit', $work->id);
     }
 
     // ------------------------------------------------------------------------

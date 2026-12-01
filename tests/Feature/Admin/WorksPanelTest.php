@@ -181,12 +181,38 @@ class WorksPanelTest extends TestCase
 
     public function test_only_admin_deletes_works(): void
     {
-        $work = Work::factory()->create();
+        $work = Work::factory()->create(['title' => 'Minha Obra']);
 
-        $this->actingAs($this->userWith(Role::Curator))->delete("/admin/obras/{$work->id}")->assertForbidden();
-        $this->actingAs($this->userWith(Role::Admin))->delete("/admin/obras/{$work->id}")->assertRedirect('/admin/obras');
+        $this->actingAs($this->userWith(Role::Curator))->delete("/admin/obras/{$work->id}", ['confirm_title' => 'Minha Obra'])->assertForbidden();
+        $this->actingAs($this->userWith(Role::Admin))->delete("/admin/obras/{$work->id}", ['confirm_title' => ' minha obra '])->assertRedirect('/admin/obras');
 
         $this->assertSoftDeleted($work);
+    }
+
+    public function test_removing_a_work_requires_typing_its_title(): void
+    {
+        $work = Work::factory()->create(['title' => 'Minha Obra']);
+        $admin = $this->userWith(Role::Admin);
+
+        $this->actingAs($admin)->delete("/admin/obras/{$work->id}")->assertSessionHasErrors('confirm_title');
+        $this->actingAs($admin)->delete("/admin/obras/{$work->id}", ['confirm_title' => 'Outra'])->assertSessionHasErrors('confirm_title');
+
+        $this->assertNotSoftDeleted($work);
+    }
+
+    public function test_admin_restores_a_removed_work(): void
+    {
+        $work = Work::factory()->create(['title' => 'Minha Obra']);
+        $work->delete();
+        $admin = $this->userWith(Role::Admin);
+
+        $this->actingAs($admin)->get('/admin/obras')->assertInertia(fn ($page) => $page
+            ->where('removed.0.id', $work->id));
+        $this->actingAs($this->userWith(Role::Curator))->post("/admin/obras/{$work->id}/restaurar")->assertForbidden();
+
+        $this->actingAs($admin)->post("/admin/obras/{$work->id}/restaurar")->assertRedirect("/admin/obras/{$work->id}/editar");
+
+        $this->assertNotSoftDeleted($work);
     }
 
     public function test_curation_queue_lists_pending_items(): void
