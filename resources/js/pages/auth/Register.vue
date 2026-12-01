@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import GoogleButton from '@/components/GoogleButton.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -12,6 +13,7 @@ import { store } from '@/routes/register';
 
 defineProps<{
     passwordRules: string;
+    googleLogin?: boolean;
 }>();
 
 defineOptions({
@@ -24,6 +26,8 @@ defineOptions({
 
 <template>
     <Head title="Cadastro" />
+
+    <GoogleButton v-if="googleLogin" class="mb-6" />
 
     <Form
         v-bind="store.form()"

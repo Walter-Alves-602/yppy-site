@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import GoogleButton from '@/components/GoogleButton.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -23,6 +24,8 @@ defineOptions({
 defineProps<{
     status?: string;
     canResetPassword: boolean;
+    googleLogin?: boolean;
+    googleError?: string;
 }>();
 </script>
 
@@ -35,6 +38,16 @@ defineProps<{
     >
         {{ status }}
     </div>
+
+    <div
+        v-if="googleError"
+        class="mb-4 rounded-md border border-destructive/40 px-4 py-3 text-center text-sm text-destructive"
+        role="alert"
+    >
+        {{ googleError }}
+    </div>
+
+    <GoogleButton v-if="googleLogin" class="mb-6" />
 
     <PasskeyVerify />
 
