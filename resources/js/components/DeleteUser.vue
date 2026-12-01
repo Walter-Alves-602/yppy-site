@@ -33,7 +33,11 @@ const passwordInput = useTemplateRef('passwordInput');
         >
             <div class="relative space-y-0.5 text-red-600 dark:text-red-100">
                 <p class="font-medium">Atenção</p>
-                <p class="text-sm">Atenção: isso não pode ser desfeito.</p>
+                <p class="text-sm">
+                    A conta fica suspensa por 30 dias. Se você entrar de novo
+                    nesse prazo, a exclusão é cancelada. Depois disso, ela é
+                    apagada para sempre.
+                </p>
             </div>
             <Dialog>
                 <DialogTrigger as-child>
@@ -58,8 +62,12 @@ const passwordInput = useTemplateRef('passwordInput');
                                 conta?</DialogTitle
                             >
                             <DialogDescription>
-                                Seus dados, comentários e notas serão apagados
-                                para sempre. Digite sua senha para confirmar.
+                                Sua conta sai do ar agora e é apagada de vez em
+                                30 dias, junto com o seu Pólen, histórico de
+                                leitura e notas. Seus comentários continuam no
+                                site, sem o seu nome. Até lá, é só entrar de
+                                novo para desistir. Digite sua senha para
+                                confirmar.
                             </DialogDescription>
                         </DialogHeader>
 

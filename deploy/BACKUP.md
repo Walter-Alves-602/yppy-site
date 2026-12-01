@@ -30,6 +30,18 @@ Redundância do backup automático da Hostinger. Roda o comando `backup:run`:
     ```
 4. Testar: `php artisan backup:run --images` e conferir a pasta "Backups Yppy" no Drive.
 
+## Outras tarefas agendadas
+
+Contas com exclusão pedida ficam suspensas por 30 dias e só então são apagadas. Cadastre
+mais uma tarefa no hPanel › Avançado › Tarefas Cron, **uma vez por dia** (ex.: 4h):
+
+```
+/opt/alt/php83/usr/bin/php /home/USUARIO/domains/yppy.com.br/yppy-site/artisan accounts:purge
+```
+
+Sem essa tarefa, a suspensão e a desistência funcionam normalmente, mas as contas não são
+apagadas no fim do prazo.
+
 ## Restaurar o banco
 
 ```bash

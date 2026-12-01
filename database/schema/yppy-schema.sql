@@ -1,5 +1,5 @@
 -- Esquema do banco do novo yppy.com.br
--- Gerado a partir de database/migrations em 2026-12-01 19:55
+-- Gerado a partir de database/migrations em 2026-12-01 21:07
 -- NÃO edite à mão: altere as migrations e gere de novo.
 
 SET NAMES utf8mb4;
@@ -169,7 +169,7 @@ alter table `contact_messages` add index `contact_messages_read_at_index`(`read_
 create table `styles` (`id` bigint unsigned not null auto_increment primary key, `slug` varchar(255) not null, `name` varchar(255) not null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 alter table `styles` add unique `styles_slug_unique`(`slug`);
 alter table `styles` add unique `styles_name_unique`(`name`);
-insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-12-01 19:55:30', 'HQ', 'hq', '2026-12-01 19:55:30'), ('2026-12-01 19:55:30', 'Mangá', 'manga', '2026-12-01 19:55:30'), ('2026-12-01 19:55:30', 'Tirinha', 'tirinha', '2026-12-01 19:55:30'), ('2026-12-01 19:55:30', 'Webtoon', 'webtoon', '2026-12-01 19:55:30');
+insert into `styles` (`created_at`, `name`, `slug`, `updated_at`) values ('2026-12-01 21:07:13', 'HQ', 'hq', '2026-12-01 21:07:13'), ('2026-12-01 21:07:13', 'Mangá', 'manga', '2026-12-01 21:07:13'), ('2026-12-01 21:07:13', 'Tirinha', 'tirinha', '2026-12-01 21:07:13'), ('2026-12-01 21:07:13', 'Webtoon', 'webtoon', '2026-12-01 21:07:13');
 alter table `works` add `style_id` bigint unsigned null after `status`;
 alter table `works` add constraint `works_style_id_foreign` foreign key (`style_id`) references `styles` (`id`) on delete set null;
 alter table `works` add `licensing` varchar(20) null after `style_id`;
@@ -250,6 +250,10 @@ alter table `author_applications` add `guardian_authorized_at` timestamp null af
 alter table `users` add `google_id` varchar(255) null after `email_verified_at`;
 alter table `users` add unique `users_google_id_unique`(`google_id`);
 
+-- 2026_12_02_000002_add_deletion_requested_at_to_users
+alter table `users` add `deletion_requested_at` timestamp null after `remember_token`;
+alter table `users` add index `users_deletion_requested_at_index`(`deletion_requested_at`);
+
 -- Controle de migrations do Laravel
 create table `migrations` (`id` int unsigned not null auto_increment primary key, `migration` varchar(255) not null, `batch` int not null) default character set utf8mb4 collate 'utf8mb4_unicode_ci' engine = InnoDB;
 insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_create_users_table', 1),
@@ -273,6 +277,7 @@ insert into `migrations` (`migration`, `batch`) values ('0001_01_01_000000_creat
   ('2026_12_01_000001_add_birth_date_and_review_flags', 1),
   ('2026_12_01_000002_create_user_chapter_reads_table', 1),
   ('2026_12_01_000003_expand_author_applications', 1),
-  ('2026_12_02_000001_add_google_id_to_users', 1);
+  ('2026_12_02_000001_add_google_id_to_users', 1),
+  ('2026_12_02_000002_add_deletion_requested_at_to_users', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

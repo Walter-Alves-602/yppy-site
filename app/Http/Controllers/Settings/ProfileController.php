@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
+use App\Notifications\AccountDeletionScheduled;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -53,12 +57,31 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        // Não apaga na hora: suspende e dá User::DELETION_GRACE_DAYS dias para desistir
+        // (entrar de novo cancela; o comando accounts:purge apaga depois do prazo).
+        $user->forceFill(['deletion_requested_at' => now()])->save();
+        $deletesOn = $user->deletionDate() ?? now()->addDays(User::DELETION_GRACE_DAYS);
+
+        try {
+            $user->notify(new AccountDeletionScheduled($deletesOn));
+        } catch (Throwable $e) {
+            report($e);
+        }
+
         Auth::logout();
 
-        $user->delete();
+        // Desconecta também os outros aparelhos.
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Sua conta será excluída em '.$deletesOn->format('d/m/Y').'. Mudou de ideia? É só entrar de novo até lá.',
+        ]);
 
         return redirect('/');
     }

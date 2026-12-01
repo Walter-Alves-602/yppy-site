@@ -87,7 +87,10 @@ class Comment extends Model
      */
     public function scopeApproved(Builder $query): void
     {
-        $query->where('status', 'approved');
+        $query->where('status', 'approved')
+            // Conta com exclusão pedida: os comentários somem enquanto ela estiver suspensa.
+            ->where(fn (Builder $q) => $q->whereNull('user_id')
+                ->orWhereNotIn('user_id', User::query()->select('id')->whereNotNull('deletion_requested_at')));
     }
 
     public function authorName(): string

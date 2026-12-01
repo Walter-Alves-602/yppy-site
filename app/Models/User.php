@@ -32,6 +32,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property Carbon|null $deletion_requested_at Exclusão pedida (conta suspensa até ser apagada)
  * @property CarbonImmutable|null $birth_date
  * @property bool $recommendations_enabled
  * @property int $pollen_balance Saldo de Pólen (cache do livro-razão wallet_entries; só o dono vê)
@@ -74,6 +75,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /** Idade mínima para criar conta (crianças leem a Área infantil sem conta). */
     public const MIN_SIGNUP_AGE = 12;
 
+    /** Dias que a conta fica suspensa depois do pedido de exclusão, antes de ser apagada. */
+    public const DELETION_GRACE_DAYS = 30;
+
     /** Valores padrão de contas novas (iguais aos do banco). */
     protected $attributes = ['pollen_balance' => 0, 'recommendations_enabled' => true];
 
@@ -83,6 +87,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $birth = $this->getAttributes()['birth_date'] ?? null;
 
         return $birth ? (int) CarbonImmutable::parse($birth)->diffInYears(now()) : null;
+    }
+
+    /** Data em que a conta será apagada de vez; null se não há pedido de exclusão. */
+    public function deletionDate(): ?CarbonImmutable
+    {
+        $requested = $this->getAttributes()['deletion_requested_at'] ?? null;
+
+        return $requested ? CarbonImmutable::parse($requested)->addDays(self::DELETION_GRACE_DAYS) : null;
     }
 
     /** Menor de idade confirmado pela data de nascimento. */
@@ -192,6 +204,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'deletion_requested_at' => 'datetime',
             'birth_date' => 'date',
             'recommendations_enabled' => 'boolean',
         ];
