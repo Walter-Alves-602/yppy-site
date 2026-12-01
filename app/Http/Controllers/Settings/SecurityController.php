@@ -38,6 +38,7 @@ class SecurityController extends Controller
                     ->all()
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'hasPassword' => $request->user()->hasPassword(),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {
@@ -55,11 +56,14 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $created = ! $request->user()->hasPassword();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        $request->user()->forceFill([
+            'password' => $request->password,
+            'has_password' => true,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $created ? 'Senha criada.' : __('Password updated.')]);
 
         return back();
     }

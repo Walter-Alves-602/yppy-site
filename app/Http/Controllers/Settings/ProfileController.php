@@ -28,6 +28,7 @@ class ProfileController extends Controller
             'username' => $request->user()->getAttributes()['username'] ?? null,
             'recommendationsEnabled' => (bool) ($request->user()->getAttributes()['recommendations_enabled'] ?? true),
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'hasPassword' => $request->user()->hasPassword(),
             'status' => $request->session()->get('status'),
         ]);
     }

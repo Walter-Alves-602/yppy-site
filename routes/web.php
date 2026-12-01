@@ -30,11 +30,16 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 
 // Login com o Google (só aparece quando GOOGLE_CLIENT_ID está configurado).
-Route::middleware('guest')->controller(GoogleAuthController::class)->group(function () {
-    Route::get('/auth/google', 'redirect')->middleware('throttle:10,1')->name('google.redirect');
+Route::controller(GoogleAuthController::class)->group(function () {
+    Route::middleware('guest')->group(function () {
+        Route::get('/auth/google', 'redirect')->middleware('throttle:10,1')->name('google.redirect');
+        Route::get('/cadastro/google', 'complete')->name('google.complete');
+        Route::post('/cadastro/google', 'store')->middleware('throttle:5,1')->name('google.store');
+    });
+    // Já logado: confirmar a identidade pelo Google em vez da senha.
+    Route::get('/auth/google/confirmar', 'confirm')->middleware(['auth', 'throttle:10,1'])->name('google.confirm');
+    // Volta do Google: serve tanto para o login quanto para a confirmação.
     Route::get('/auth/google/callback', 'callback')->middleware('throttle:10,1')->name('google.callback');
-    Route::get('/cadastro/google', 'complete')->name('google.complete');
-    Route::post('/cadastro/google', 'store')->middleware('throttle:5,1')->name('google.store');
 });
 
 // Leitura: mesmas URLs do site antigo (WordPress/Madara) para não perder Google e links compartilhados.

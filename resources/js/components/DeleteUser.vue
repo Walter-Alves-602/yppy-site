@@ -16,7 +16,10 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+withDefaults(defineProps<{ hasPassword?: boolean }>(), { hasPassword: true });
 
 const passwordInput = useTemplateRef('passwordInput');
 </script>
@@ -66,12 +69,11 @@ const passwordInput = useTemplateRef('passwordInput');
                                 30 dias, junto com o seu Pólen, histórico de
                                 leitura e notas. Seus comentários continuam no
                                 site, sem o seu nome. Até lá, é só entrar de
-                                novo para desistir. Digite sua senha para
-                                confirmar.
+                                novo para desistir.
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div class="grid gap-2">
+                        <div v-if="hasPassword" class="grid gap-2">
                             <Label for="password" class="sr-only">Senha</Label>
                             <PasswordInput
                                 id="password"
@@ -80,6 +82,19 @@ const passwordInput = useTemplateRef('passwordInput');
                                 placeholder="Senha"
                             />
                             <InputError :message="errors.password" />
+                        </div>
+                        <!-- Conta do Google sem senha: confirma digitando EXCLUIR -->
+                        <div v-else class="grid gap-2">
+                            <Label for="confirmation"
+                                >Digite EXCLUIR para confirmar</Label
+                            >
+                            <Input
+                                id="confirmation"
+                                name="confirmation"
+                                autocomplete="off"
+                                placeholder="EXCLUIR"
+                            />
+                            <InputError :message="errors.confirmation" />
                         </div>
 
                         <DialogFooter class="gap-2">

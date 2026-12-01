@@ -20,7 +20,7 @@ class CommentResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'author' => $this->authorName(),
+            'author' => $this->publicAuthorName(),
             'body' => $this->body,
             'createdAt' => $this->created_at?->toIso8601String(),
             // Autor do comentário pode apagá-lo (nunca expõe e-mail nem IP).

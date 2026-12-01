@@ -27,6 +27,7 @@ const props = defineProps<{
     username: string | null;
     birthDate: string | null;
     recommendationsEnabled: boolean;
+    hasPassword: boolean;
 }>();
 
 const page = usePage();
@@ -164,5 +165,5 @@ const user = computed(() => page.props.auth.user);
         </Form>
     </div>
 
-    <DeleteUser />
+    <DeleteUser :has-password="props.hasPassword" />
 </template>

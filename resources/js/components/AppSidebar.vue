@@ -115,7 +115,12 @@ const footerNavItems: NavItem[] = [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="DashboardController()">
+                        <!-- Leitor não usa o painel: o logo leva ao site -->
+                        <Link
+                            :href="
+                                can?.usePanel ? DashboardController() : home()
+                            "
+                        >
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

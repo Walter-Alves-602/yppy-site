@@ -17,6 +17,11 @@ class ProfileDeleteRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Conta do Google sem senha: confirma digitando EXCLUIR (e ainda há 30 dias para desistir).
+        if ($this->user()?->hasPassword() === false) {
+            return ['confirmation' => ['required', 'string', 'in:EXCLUIR,excluir']];
+        }
+
         return [
             'password' => $this->currentPasswordRules(),
         ];

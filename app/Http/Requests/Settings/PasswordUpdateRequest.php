@@ -17,9 +17,11 @@ class PasswordUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'current_password' => $this->currentPasswordRules(),
+        // Conta criada pelo Google ainda sem senha: cria a primeira sem pedir a "senha atual"
+        // (a página já exigiu confirmar a identidade pelo Google).
+        return array_filter([
+            'current_password' => $this->user()?->hasPassword() === false ? null : $this->currentPasswordRules(),
             'password' => $this->passwordRules(),
-        ];
+        ]);
     }
 }

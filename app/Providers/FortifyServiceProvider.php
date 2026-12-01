@@ -116,7 +116,12 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
+        // Conta do Google pode confirmar pelo Google; se ainda não tem senha, só por ele.
+        Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/ConfirmPassword', [
+            'hasPassword' => $request->user() instanceof User ? $request->user()->hasPassword() : true,
+            'googleConfirm' => $request->user() instanceof User && $request->user()->canConfirmWithGoogle(),
+            'googleError' => $request->session()->get('google_error'),
+        ]));
     }
 
     /**

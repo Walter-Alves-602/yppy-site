@@ -32,6 +32,8 @@ class GoogleAuthController extends Controller
 
     private const SIGNUP_SESSION = 'google_signup';
 
+    private const CONFIRM_SESSION = 'google_confirm';
+
     public static function enabled(): bool
     {
         return filled(config('services.google.client_id')) && filled(config('services.google.client_secret'));
@@ -44,13 +46,36 @@ class GoogleAuthController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
+    /**
+     * Já logado: confirma a identidade pelo Google em vez da senha (áreas protegidas,
+     * como a página de segurança). Essencial para contas criadas pelo Google, que não têm senha.
+     */
+    public function confirm(Request $request): SymfonyRedirect|RedirectResponse
+    {
+        abort_unless(self::enabled(), 404);
+
+        /** @var User $user */
+        $user = $request->user();
+        if (! $user->canConfirmWithGoogle()) {
+            return redirect()->route('password.confirm');
+        }
+
+        $request->session()->put(self::CONFIRM_SESSION, true);
+
+        return Socialite::driver('google')->redirect();
+    }
+
     public function callback(Request $request): RedirectResponse
     {
         abort_unless(self::enabled(), 404);
 
+        $confirming = (bool) $request->session()->pull(self::CONFIRM_SESSION, false) && $request->user() !== null;
+
         // A pessoa cancelou na tela do Google.
         if ($request->filled('error')) {
-            return $this->fail('O login com o Google foi cancelado.');
+            return $confirming
+                ? $this->failConfirm('A confirmação com o Google foi cancelada.')
+                : $this->fail('O login com o Google foi cancelado.');
         }
 
         try {
@@ -59,7 +84,26 @@ class GoogleAuthController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->fail('Não foi possível entrar com o Google. Tente de novo.');
+            return $confirming
+                ? $this->failConfirm('Não foi possível confirmar com o Google. Tente de novo.')
+                : $this->fail('Não foi possível entrar com o Google. Tente de novo.');
+        }
+
+        if ($confirming) {
+            /** @var User $user */
+            $user = $request->user();
+            if ((string) $google->getId() !== (string) ($user->getAttributes()['google_id'] ?? '')) {
+                return $this->failConfirm('Essa não é a conta Google ligada ao seu perfil.');
+            }
+
+            $request->session()->passwordConfirmed();
+
+            return redirect()->intended(route('security.edit'));
+        }
+
+        // Já logado e sem confirmação pendente: nada a fazer.
+        if ($request->user() !== null) {
+            return redirect()->to(config('fortify.home'));
         }
 
         $email = Str::lower(trim((string) $google->getEmail()));
@@ -124,6 +168,8 @@ class GoogleAuthController extends Controller
                 // Senha aleatória: quem quiser entrar também com senha usa "Esqueceu a senha?".
                 'password' => Str::password(40),
             ]);
+            // Ninguém conhece essa senha: a pessoa confirma a identidade pelo Google e pode criar uma.
+            $user->forceFill(['has_password' => false])->save();
         }
         $this->link($user, $signup['id']);
 
@@ -157,5 +203,10 @@ class GoogleAuthController extends Controller
     private function fail(string $message): RedirectResponse
     {
         return redirect()->route('login')->with('google_error', $message);
+    }
+
+    private function failConfirm(string $message): RedirectResponse
+    {
+        return redirect()->route('password.confirm')->with('google_error', $message);
     }
 }

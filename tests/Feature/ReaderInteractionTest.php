@@ -58,6 +58,18 @@ class ReaderInteractionTest extends TestCase
             ->where('comments.0.mine', true));
     }
 
+    public function test_comments_show_the_nickname_never_the_full_name(): void
+    {
+        $withNick = User::factory()->create(['name' => 'Ana Maria Souza', 'username' => 'ana_desenha']);
+        $withoutNick = User::factory()->create(['name' => 'Bruno Lima Costa', 'username' => null]);
+
+        $this->actingAs($withNick)->post('/leronline/obra/comentarios', ['body' => 'Primeiro']);
+        $this->actingAs($withoutNick)->post('/leronline/obra/comentarios', ['body' => 'Segundo']);
+
+        $this->get('/leronline/obra')->assertInertia(fn (Assert $p) => $p
+            ->where('comments', fn ($comments) => collect($comments)->pluck('author')->sort()->values()->all() === ['Bruno', 'ana_desenha']));
+    }
+
     public function test_comment_with_a_link_goes_to_moderation(): void
     {
         $this->actingAs(User::factory()->create())->post('/leronline/obra/comentarios', ['body' => 'Veja www.exemplo.com']);

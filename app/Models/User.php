@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -28,6 +29,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $email_verified_at
  * @property string|null $google_id Conta Google ligada (login com o Google)
  * @property string $password
+ * @property bool $has_password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -79,7 +81,32 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public const DELETION_GRACE_DAYS = 30;
 
     /** Valores padrão de contas novas (iguais aos do banco). */
-    protected $attributes = ['pollen_balance' => 0, 'recommendations_enabled' => true];
+    protected $attributes = ['pollen_balance' => 0, 'recommendations_enabled' => true, 'has_password' => true];
+
+    /** A pessoa conhece a própria senha (false: conta criada pelo Google, ainda sem senha). */
+    public function hasPassword(): bool
+    {
+        return (bool) ($this->getAttributes()['has_password'] ?? true);
+    }
+
+    /** Pode confirmar a identidade pelo Google (conta ligada e login com o Google configurado). */
+    public function canConfirmWithGoogle(): bool
+    {
+        return filled($this->getAttributes()['google_id'] ?? null) && GoogleAuthController::enabled();
+    }
+
+    /**
+     * Nome mostrado para outras pessoas (comentários): o apelido; sem apelido, só o primeiro nome.
+     */
+    public function publicName(): string
+    {
+        $nick = $this->getAttributes()['username'] ?? null;
+        if (filled($nick)) {
+            return (string) $nick;
+        }
+
+        return Str::before(trim($this->name), ' ') ?: 'Leitor';
+    }
 
     /** Idade em anos; null se a data de nascimento não foi informada (contas antigas). */
     public function age(): ?int
@@ -205,6 +232,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'deletion_requested_at' => 'datetime',
+            'has_password' => 'boolean',
             'birth_date' => 'date',
             'recommendations_enabled' => 'boolean',
         ];

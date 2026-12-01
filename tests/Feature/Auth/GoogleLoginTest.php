@@ -154,6 +154,80 @@ class GoogleLoginTest extends TestCase
         $this->post(route('google.store'), ['name' => 'X', 'birth_date' => '2000-01-01'])->assertRedirect(route('login'));
     }
 
+    private function googleOnlyUser(): User
+    {
+        $user = User::factory()->create(['email' => 'leitora@example.com']);
+        $user->forceFill(['google_id' => 'g-123', 'has_password' => false])->save();
+
+        return $user;
+    }
+
+    public function test_google_signup_marks_account_without_password(): void
+    {
+        $this->fakeGoogle('nova@example.com');
+        $this->get(route('google.callback'));
+        $this->post(route('google.store'), ['name' => 'Nova', 'birth_date' => '2000-05-10']);
+
+        $this->assertFalse(User::sole()->hasPassword());
+    }
+
+    public function test_google_account_confirms_identity_with_google_to_open_security_page(): void
+    {
+        $user = $this->googleOnlyUser();
+
+        $this->actingAs($user)->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+        $this->get(route('password.confirm'))->assertInertia(fn (Assert $page) => $page
+            ->where('hasPassword', false)
+            ->where('googleConfirm', true));
+
+        $this->get(route('google.confirm'))->assertRedirect();
+        $this->fakeGoogle();
+
+        $this->get(route('google.callback'))->assertRedirect(route('security.edit'));
+        $this->get(route('security.edit'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('hasPassword', false));
+    }
+
+    public function test_confirmation_with_another_google_account_is_refused(): void
+    {
+        $user = $this->googleOnlyUser();
+
+        $this->actingAs($user)->get(route('google.confirm'));
+        $this->fakeGoogle(id: 'g-outra');
+
+        $this->get(route('google.callback'))
+            ->assertRedirect(route('password.confirm'))
+            ->assertSessionHas('google_error');
+        $this->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+    }
+
+    public function test_google_account_creates_password_without_current_one(): void
+    {
+        $user = $this->googleOnlyUser();
+
+        $this->actingAs($user)
+            ->put(route('user-password.update'), ['password' => 'nova-senha-123', 'password_confirmation' => 'nova-senha-123'])
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertTrue($user->hasPassword());
+
+        // A partir daí, trocar a senha volta a pedir a atual.
+        $this->put(route('user-password.update'), ['password' => 'outra-senha-123', 'password_confirmation' => 'outra-senha-123'])
+            ->assertSessionHasErrors('current_password');
+    }
+
+    public function test_google_account_deletes_by_typing_excluir(): void
+    {
+        $user = $this->googleOnlyUser();
+
+        $this->actingAs($user)->delete(route('profile.destroy'), ['confirmation' => 'sim'])
+            ->assertSessionHasErrors('confirmation');
+        $this->assertNull($user->fresh()?->deletion_requested_at);
+
+        $this->delete(route('profile.destroy'), ['confirmation' => 'EXCLUIR'])->assertRedirect(route('home'));
+        $this->assertNotNull($user->fresh()?->deletion_requested_at);
+    }
+
     public function test_kids_mode_blocks_google_login(): void
     {
         $this->withCookie(KidsMode::COOKIE, 'hash')

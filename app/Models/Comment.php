@@ -93,8 +93,15 @@ class Comment extends Model
                 ->orWhereNotIn('user_id', User::query()->select('id')->whereNotNull('deletion_requested_at')));
     }
 
+    /** Nome completo (só para a equipe, no painel e nos avisos). */
     public function authorName(): string
     {
         return $this->user->name ?? $this->author_name ?? 'Visitante';
+    }
+
+    /** Nome mostrado no site: o apelido de quem comentou (ver User::publicName). */
+    public function publicAuthorName(): string
+    {
+        return $this->user?->publicName() ?? $this->author_name ?? 'Visitante';
     }
 }
