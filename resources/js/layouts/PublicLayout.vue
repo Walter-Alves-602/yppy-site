@@ -36,6 +36,12 @@ const nav = [
     { label: 'Contato', href: '/contato' },
 ];
 
+// Só no rodapé: páginas da revista Yppy-ê.
+const footerExtra = [
+    { label: 'Participe da Yppy-ê', href: '/participe-da-yppy-e' },
+    { label: 'Concurso de HQs', href: '/concurso-de-hqs-da-yppy-2' },
+];
+
 // Ignora a query string: /leronline?genero=romance continua sendo "Ler online".
 const isCurrent = (href: string) => {
     const path = page.url.split('?')[0];
@@ -259,6 +265,15 @@ const isCurrent = (href: string) => {
                         class="hover:text-site-link"
                         >Colabore</Link
                     >
+                    <!-- Revista Yppy-ê (no site antigo ficavam no menu do topo) -->
+                    <Link
+                        v-for="item in footerExtra"
+                        :key="item.href"
+                        :href="item.href"
+                        class="hover:text-site-link"
+                    >
+                        {{ item.label }}
+                    </Link>
                 </nav>
             </div>
             <div class="border-t border-site-border/60 px-4 py-4">

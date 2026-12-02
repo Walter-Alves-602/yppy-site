@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import BrandY from '@/components/public/BrandY.vue';
 
 defineProps<{
@@ -26,6 +26,37 @@ defineProps<{
         class="prose-yppy mx-auto max-w-3xl px-4 py-12 sm:px-6"
         v-html="page.body"
     />
+
+    <!-- Sobre: caminho para as páginas da revista (no site antigo ficavam no menu) -->
+    <section
+        v-if="page.slug === 'sobre'"
+        class="mx-auto max-w-3xl px-4 pb-12 sm:px-6"
+        aria-labelledby="faca-parte"
+    >
+        <div class="rounded-3xl bg-site-card p-6 sm:p-8">
+            <h2 id="faca-parte" class="font-display text-3xl text-site-heading">
+                Faça parte da Yppy-ê
+            </h2>
+            <p class="mt-2 text-lg">
+                Quer publicar na nossa revista ou participar do concurso de HQs?
+                Veja como.
+            </p>
+            <div class="mt-5 flex flex-wrap gap-3">
+                <Link
+                    href="/participe-da-yppy-e"
+                    class="rounded-full bg-yppy-roxo px-6 py-3 font-bold text-white hover:bg-site-fg hover:text-site-bg"
+                >
+                    Participe da Yppy-ê
+                </Link>
+                <Link
+                    href="/concurso-de-hqs-da-yppy-2"
+                    class="rounded-full border-2 border-site-link px-6 py-3 font-bold text-site-link hover:bg-site-link hover:text-site-bg"
+                >
+                    Concurso Melhor HQ da Yppy-ê
+                </Link>
+            </div>
+        </div>
+    </section>
 </template>
 
 <style scoped>
