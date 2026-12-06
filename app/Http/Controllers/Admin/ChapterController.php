@@ -29,6 +29,9 @@ class ChapterController extends Controller
 {
     public const PAGE_WIDTH = 1600;
 
+    /** Deslocamento provisório ao renumerar páginas (cabe em SMALLINT UNSIGNED com folga). */
+    public const TEMP_POSITION_OFFSET = 30000;
+
     public function index(Request $request, Work $work): Response
     {
         Gate::authorize('update', $work);
@@ -241,7 +244,9 @@ class ChapterController extends Controller
     private function renumber(Chapter $chapter, array $ids): void
     {
         DB::transaction(function () use ($chapter, $ids) {
-            $chapter->pages()->update(['position' => DB::raw('position + 100000')]);
+            // A coluna é SMALLINT UNSIGNED (máx. 65535) no MySQL: o deslocamento provisório
+            // precisa caber nela (antes era +100000 e o MySQL recusava a troca).
+            $chapter->pages()->update(['position' => DB::raw('position + '.self::TEMP_POSITION_OFFSET)]);
             foreach (array_values($ids) as $i => $id) {
                 $chapter->pages()->whereKey($id)->update(['position' => $i + 1]);
             }

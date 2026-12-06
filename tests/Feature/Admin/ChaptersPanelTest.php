@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Work;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -95,6 +96,27 @@ class ChaptersPanelTest extends TestCase
 
         $this->assertSame([[$c, 1], [$b, 2]], $chapter->pages()->get()->map(fn ($p) => [$p->id, $p->position])->all());
         Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_reorder_respects_the_mysql_limit_of_the_position_column(): void
+    {
+        // No MySQL a coluna é SMALLINT UNSIGNED (máx. 65535); o SQLite dos testes não confere.
+        // O gatilho imita o MySQL: sem ele, este bug passou despercebido.
+        DB::unprepared("CREATE TRIGGER position_limit BEFORE UPDATE ON chapter_pages
+            WHEN NEW.position > 65535 BEGIN SELECT RAISE(ABORT, 'Out of range value for column position'); END");
+
+        $chapter = $this->newChapter();
+        foreach (range(1, 3) as $i) {
+            $this->actingAs($this->author)->post("/admin/capitulos/{$chapter->id}/paginas", ['page' => $this->image("{$i}.png")]);
+        }
+        [$a, $b, $c] = $chapter->pages()->pluck('id')->all();
+
+        $this->actingAs($this->author)->put("/admin/capitulos/{$chapter->id}/paginas/ordem", ['pages' => [$b, $c, $a]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame([$b, $c, $a], $chapter->pages()->pluck('id')->all());
+
+        $this->actingAs($this->author)->delete("/admin/paginas-de-capitulo/{$c}")->assertRedirect();
+        $this->assertSame([[$b, 1], [$a, 2]], $chapter->pages()->get()->map(fn ($p) => [$p->id, $p->position])->all());
     }
 
     public function test_reorder_must_include_every_page_of_the_chapter(): void

@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, ExternalLink, Trash2, Upload } from '@lucide/vue';
+import {
+    ArrowLeft,
+    ArrowRight,
+    ExternalLink,
+    Trash2,
+    Upload,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ChapterController from '@/actions/App/Http/Controllers/Admin/ChapterController';
 import DashboardController from '@/actions/App/Http/Controllers/Admin/DashboardController';
@@ -112,21 +118,44 @@ const onFiles = async (event: Event) => {
 };
 
 // ---- Ordem das páginas
-const move = (index: number, delta: number) => {
-    if (!props.chapter) {
+const reordering = ref(false);
+
+// Leva a página da posição `from` para `to` (índices a partir de 0).
+const moveTo = (from: number, to: number) => {
+    if (!props.chapter || reordering.value) {
         return;
     }
     const ids = props.chapter.pages.map((p) => p.id);
-    const target = index + delta;
-    if (target < 0 || target >= ids.length) {
+    const target = Math.min(Math.max(to, 0), ids.length - 1);
+    if (target === from) {
         return;
     }
-    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const [id] = ids.splice(from, 1);
+    ids.splice(target, 0, id);
+    reordering.value = true;
     router.put(
         ChapterController.reorderPages.url(props.chapter.id),
         { pages: ids },
-        { preserveScroll: true, only: ['chapter'] },
+        {
+            preserveScroll: true,
+            only: ['chapter', 'errors', 'flash'],
+            onFinish: () => (reordering.value = false),
+        },
     );
+};
+
+const move = (index: number, delta: number) => moveTo(index, index + delta);
+
+// Campo "posição": digita o número e a página vai direto para lá.
+const onPositionChange = (index: number, event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const wanted = Number.parseInt(input.value, 10);
+    if (Number.isNaN(wanted)) {
+        input.value = String(index + 1);
+
+        return;
+    }
+    moveTo(index, wanted - 1);
 };
 
 const removePage = (page: Page) => {
@@ -298,6 +327,13 @@ const removeChapter = () => {
                 ordem do nome do arquivo (01, 02, 10...). JPG, PNG ou WebP, até
                 {{ maxMegapixels }} megapixels cada.
             </p>
+            <p
+                v-if="chapter.pages.length > 1"
+                class="text-sm text-muted-foreground"
+            >
+                Para mudar a ordem, use as setas embaixo de cada página ou
+                digite a nova posição no número e tecle Enter.
+            </p>
 
             <div v-if="uploading" role="status" class="space-y-2">
                 <p class="text-sm">
@@ -338,28 +374,50 @@ const removeChapter = () => {
                         loading="lazy"
                         class="aspect-[2/3] w-full rounded-lg border object-cover"
                     />
-                    <div class="flex items-center justify-between text-sm">
-                        <span>{{ page.position }}</span>
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-1 text-sm"
+                    >
+                        <label class="flex items-center gap-1">
+                            <span class="sr-only"
+                                >Posição da página {{ page.position }}</span
+                            >
+                            <input
+                                :key="`${page.id}-${page.position}`"
+                                type="number"
+                                inputmode="numeric"
+                                min="1"
+                                :max="chapter.pages.length"
+                                :value="i + 1"
+                                :disabled="reordering"
+                                title="Digite a nova posição e tecle Enter"
+                                class="h-8 w-14 rounded-md border bg-background px-2 text-center"
+                                @change="onPositionChange(i, $event)"
+                            />
+                        </label>
                         <span class="flex">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                :disabled="i === 0"
-                                :aria-label="`Mover página ${page.position} para trás`"
+                                :disabled="i === 0 || reordering"
+                                :aria-label="`Mover página ${page.position} uma posição para trás`"
+                                title="Uma posição para trás"
                                 @click="move(i, -1)"
                             >
-                                <ArrowUp class="size-4" />
+                                <ArrowLeft class="size-4" />
                             </Button>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                :disabled="i === chapter.pages.length - 1"
-                                :aria-label="`Mover página ${page.position} para frente`"
+                                :disabled="
+                                    i === chapter.pages.length - 1 || reordering
+                                "
+                                :aria-label="`Mover página ${page.position} uma posição para frente`"
+                                title="Uma posição para frente"
                                 @click="move(i, 1)"
                             >
-                                <ArrowDown class="size-4" />
+                                <ArrowRight class="size-4" />
                             </Button>
                             <Button
                                 type="button"
