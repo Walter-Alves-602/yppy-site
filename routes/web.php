@@ -16,6 +16,7 @@ use App\Http\Controllers\AuthorApplicationController;
 use App\Http\Controllers\AuthorshipClaimController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChapterController;
+use App\Http\Controllers\ChapterFeedController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\HomeController;
@@ -174,6 +175,11 @@ Route::middleware(['auth', 'verified', 'painel'])->prefix('admin')->name('admin.
 });
 
 require __DIR__.'/settings.php';
+
+// Capítulos publicados de uma obra em JSON (só leitura), para outros sistemas da Yppy.
+Route::get('/api/obras/{slug}/capitulos', ChapterFeedController::class)
+    ->middleware('throttle:60,1')
+    ->name('api.works.chapters');
 
 // Último recurso: páginas institucionais (/sobre, /colabore-com-a-yppy...) e
 // redirecionamentos de URLs antigas. Nunca conflita com as rotas acima.
